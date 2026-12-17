@@ -1,0 +1,13 @@
+Atlas Incident API has been installed as release {{ .Release.Name }} in namespace {{ .Release.Namespace }}.
+
+Check the rollout:
+  kubectl rollout status deployment/{{ include "atlas-incident-api.fullname" . }} --namespace {{ .Release.Namespace }}
+
+Access the API from this computer:
+  kubectl port-forward service/{{ include "atlas-incident-api.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }} --namespace {{ .Release.Namespace }}
+
+Then open another terminal and run:
+  curl http://localhost:{{ .Values.service.port }}/healthz
+  curl http://localhost:{{ .Values.service.port }}/metrics
+
+The API uses in-memory storage. Restarting the pod clears all services and incidents.

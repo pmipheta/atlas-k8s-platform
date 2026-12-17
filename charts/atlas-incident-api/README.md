@@ -1,0 +1,122 @@
+# Atlas Incident API Helm chart
+
+This chart packages Atlas Incident API as a Kubernetes Deployment and ClusterIP Service. It is intended for local development clusters now and for the future Amazon EKS deployment of the same workload.
+
+## Status
+
+Chart version 0.1.0 targets application version 0.3.0. It has been linted with Helm v4.3.3 using strict mode and rendered successfully with helm template. It has not yet been installed on a live Kubernetes cluster when this document was first authored; verification evidence is recorded after the local kind deployment. The application image is not yet published to ECR or another registry.
+
+## Resources created
+
+- A Deployment with one replica by default, a zero-unavailable RollingUpdate strategy, and revision history limited to three entries
+- A ClusterIP Service exposing port 80 and forwarding to the named container port http (8080 by default)
+- No ServiceAccount, Role, ClusterRole, Secret, PersistentVolumeClaim, or external LoadBalancer. The pod uses Kubernetes' default service account but sets automountServiceAccountToken to false because the API does not call the Kubernetes API.
+
+## Container and security design
+
+The chart matches the application image's security model:
+
+- Pod and container run as non-root uid/gid 10001, matching the Dockerfile user
+- RuntimeDefault seccomp profile is requested at pod level
+- Container drops ALL Linux capabilities, disallows privilege escalation, and sets readOnlyRootFilesystem true
+- A 16Mi emptyDir is mounted at /tmp for temporary runtime files while the rest of the filesystem remains read-only
+- No shell, exec, or command override is injected; the image's python -m atlas_incident entrypoint is preserved
+- PORT is set to the configured containerPort and ATLAS_VERSION is set from the chart's appVersion
+- CPU request 50m, memory request 64Mi, CPU limit 250m, memory limit 128Mi by default
+- Liveness GET /healthz, readiness GET /readyz, and startup GET /healthz probes target the named http port
+- terminationGracePeriodSeconds is 20 by default. The Python Uvicorn server handles termination with its configured graceful timeout.
+- Resource labels follow app.kubernetes.io conventions plus Helm chart metadata. Prometheus-style scrape annotations are included for the default metrics port 8080; they do not install Prometheus.
+
+The application uses process-local memory. Keep replicaCount at 1 until a durable shared store is implemented. Running multiple replicas would allow different pods to return different services and incidents. The chart does not pretend the workload is horizontally consistent yet.
+
+## Prerequisites
+
+- Helm 3.8+ or Helm 4. The chart was authored and checked with Helm v4.3.3; apiVersion v2 charts are supported by recent Helm 3 releases as well.
+- Kubernetes 1.27 or newer for the local kind deployment. EKS compatibility will be verified when AWS verification completes.
+- For the local kind workflow: Docker Desktop running Linux containers, kubectl, kind v0.33.0 or compatible, and the locally built amd64 image atlas-api:v0.3.0-local.
+
+## Local installation with kind
+
+From the repository root, create a disposable local cluster:
+
+~~~powershell
+kind create cluster --name atlas-local --wait 120s
+~~~
+
+The local kind node is linux/amd64, so load the native amd64 image rather than the ARM64 image:
+
+~~~powershell
+kind load docker-image atlas-api:v0.3.0-local --name atlas-local
+~~~
+
+Install the chart without pulling from a remote registry:
+
+~~~powershell
+helm install atlas-local charts/atlas-incident-api --namespace atlas-local --create-namespace --set image.tag=v0.3.0-local --set image.pullPolicy=Never --wait --timeout 120s
+~~~
+
+Because the release name and chart name differ, resources are named atlas-local-atlas-incident-api. Check the pod, service, and rollout:
+
+~~~powershell
+kubectl get deployment,pod,service --namespace atlas-local --output wide
+kubectl rollout status deployment/atlas-local-atlas-incident-api --namespace atlas-local
+~~~
+
+Forward the Service to localhost port 18083 in one terminal and leave it running while testing:
+
+~~~powershell
+kubectl port-forward service/atlas-local-atlas-incident-api 18083:80 --namespace atlas-local
+~~~
+
+From another terminal:
+
+~~~powershell
+curl.exe -i http://127.0.0.1:18083/healthz
+curl.exe -i http://127.0.0.1:18083/readyz
+curl.exe http://127.0.0.1:18083/
+curl.exe http://127.0.0.1:18083/metrics
+~~~
+
+Functional API examples for creating services and incidents are in [../../app/README.md](../../app/README.md). The port-forward is only a local testing path; it is not an ingress or a public endpoint.
+
+Inspect pod security context after deployment:
+
+~~~powershell
+kubectl get pod --namespace atlas-local --selector app.kubernetes.io/instance=atlas-local --output jsonpath="{.items[0].spec.securityContext}{'\n'}{.items[0].spec.containers[0].securityContext}{'\n'}"
+~~~
+
+Expected values include runAsNonRoot true, runAsUser 10001, readOnlyRootFilesystem true, allowPrivilegeEscalation false, and capabilities.drop [ALL].
+
+## Cleanup
+
+Stop the port-forward with Ctrl+C if it is still running. Uninstall the release and delete the local kind cluster when finished:
+
+~~~powershell
+helm uninstall atlas-local --namespace atlas-local
+kind delete cluster --name atlas-local
+~~~
+
+These commands touch only local Docker containers and Kubernetes resources created by kind. They do not contact AWS.
+
+## Configuration
+
+Override values with --set, a custom YAML file, or your GitOps tooling. Important keys from values.yaml:
+
+| Key | Default | Purpose |
+|---|---|---|
+| replicaCount | 1 | Keep at 1 while storage is in memory |
+| image.repository | atlas-api | Local image name; replace with ECR URI for AWS publication |
+| image.tag | empty | Defaults to Chart appVersion 0.3.0; local images use v0.3.0-local or v0.3.0-local-arm64 |
+| image.pullPolicy | IfNotPresent | Use Never with kind-loaded local images; use IfNotPresent for registry images |
+| containerPort | 8080 | Container listener and probe port |
+| service.type | ClusterIP | Internal Service; no cloud LoadBalancer is created |
+| service.port | 80 | Service port targeting named port http |
+| resources | requests 50m/64Mi; limits 250m/128Mi | CPU and memory sizing |
+| probes.startup/liveness/readiness | see values.yaml | Startup, liveness, and readiness probe tuning |
+| podSecurityContext / securityContext | non-root, RuntimeDefault, read-only root, drop ALL | Runtime hardening |
+| tmpVolume.enabled | true | Mount small writable /tmp while root stays read-only |
+| terminationGracePeriodSeconds | 20 | Graceful termination budget |
+| podAnnotations | Prometheus scrape annotations | Optional scrape discovery metadata |
+| nodeSelector / tolerations / affinity | empty | Future EKS scheduling controls |
+
+values.schema.json validates basic value types and allowed pull policies and Service types at install or template time.

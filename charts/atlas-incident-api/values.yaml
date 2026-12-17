@@ -1,0 +1,90 @@
+# Default values for atlas-incident-api.
+# Override these at install time with --set or a values file.
+
+replicaCount: 1
+
+image:
+  # Local development uses the locally built image name. Replace repository
+  # with the ECR repository URI when publishing to AWS later.
+  repository: atlas-api
+  # When empty, the chart uses .Chart.AppVersion. Local images use tags such
+  # as v0.3.0-local (amd64) or v0.3.0-local-arm64.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# The container listens on this port. Both the Service and probes use it.
+containerPort: 8080
+
+service:
+  type: ClusterIP
+  port: 80
+
+# Keep one replica while storage is in-memory. Multiple replicas would not
+# share services or incidents and would produce inconsistent responses.
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+
+probes:
+  startup:
+    periodSeconds: 2
+    failureThreshold: 30
+    timeoutSeconds: 1
+  liveness:
+    initialDelaySeconds: 2
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
+  readiness:
+    initialDelaySeconds: 1
+    periodSeconds: 5
+    timeoutSeconds: 2
+    failureThreshold: 3
+
+# Pod-level controls and the container security context enforce the image's
+# non-root design and harden the runtime for Kubernetes.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 10001
+  capabilities:
+    drop:
+      - ALL
+
+# The application does not write to its filesystem. A tiny writable /tmp is
+# provided for any temporary runtime files while the root filesystem stays read-only.
+tmpVolume:
+  enabled: true
+  mountPath: /tmp
+  sizeLimit: 16Mi
+
+terminationGracePeriodSeconds: 20
+
+# Annotations for Prometheus-style annotation-based discovery. These do not
+# install Prometheus; they help a compatible scraper discover the pod.
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/path: "/metrics"
+  prometheus.io/port: "8080"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
