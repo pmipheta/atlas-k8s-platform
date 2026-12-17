@@ -4,7 +4,7 @@ Atlas is a personal cloud engineering project: a small, cost-controlled Kubernet
 
 ## Current status
 
-**Stage: network foundation provisioned and verified. No billable AWS resources are running yet.**
+**Stage: network foundation provisioned and verified; application implemented and tested locally. No billable AWS resources are running yet.**
 
 | Area | State |
 |---|---|
@@ -12,9 +12,12 @@ Atlas is a personal cloud engineering project: a small, cost-controlled Kubernet
 | Network | One VPC with three public and three private subnets across three availability zones |
 | Terraform | 17 resource instances applied; follow-up plan reports no changes |
 | Billable infrastructure | None: no NAT gateway, Elastic IP, EC2, EKS, RDS, or load balancer |
-| Application and Kubernetes platform | Planned; not yet implemented |
+| Application workload | Atlas Incident API v0.3 implemented in Python with FastAPI: register services, open and update incidents through a forward-only lifecycle, filter timelines, reject invalid transitions, and expose health, readiness, structured logs, Prometheus metrics, and graceful draining. Python tests and a live local process check passed. Container image pending verification. |
+| Kubernetes platform | Planned; not yet implemented |
 
 The provisioned foundation is defined in [infra/terraform](infra/terraform/README.md). It includes one VPC, an internet gateway, two custom route tables, six route-table associations, and one public internet route. The AWS account's Billing page confirmed **US$0.00 due and US$100.00 credits remaining** after provisioning. These base network resources have no hourly charge.
+
+The application workload, [Atlas Incident API](app/README.md), is implemented and tested locally as the second milestone. Operators can register services, open incidents with sev1-sev4 severity, append timestamped status updates, and inspect current and resolved incidents. It is not yet deployed to AWS: the container image, ECR publication, EKS cluster, and Kubernetes manifests are upcoming work. The API currently uses in-memory storage, so data is lost on restart and is not shared across replicas.
 
 ## Current network architecture
 
@@ -53,9 +56,9 @@ See [ADR 0001](docs/decisions/0001-cost-constrained-learning-architecture.md) fo
 
 Items below are planned, not yet built.
 
-- Package and deploy a small demonstration application with health checks
+- Package Atlas Incident API as a signed multi-architecture container image and publish it to Amazon ECR
+- Deploy Atlas Incident API to EKS with durable shared storage before relying on multiple replicas for consistent data
 - Provision a cost-controlled Amazon EKS cluster and managed node group with Terraform
-- Store signed application images in Amazon ECR
 - Package workloads with Helm and deliver them through Argo CD using GitOps
 - Add autoscaling where measurements justify it
 - Apply least-privilege workload permissions, private networking controls, secret management, and admission policies
@@ -68,6 +71,19 @@ Items below are planned, not yet built.
 ```text
 .
 |-- README.md
+|-- app/                         # Atlas Incident API: Python source, tests, Dockerfile, usage documentation
+|   |-- atlas_incident/
+|   |   |-- __init__.py
+|   |   |-- __main__.py
+|   |   |-- api.py
+|   |   |-- domain.py
+|   |   |-- metrics.py
+|   |   `-- store.py
+|   |-- tests/
+|   |-- Dockerfile
+|   |-- requirements.txt
+|   |-- requirements-dev.txt
+|   `-- README.md
 |-- docs/
 |   `-- decisions/
 |       `-- 0001-cost-constrained-learning-architecture.md
@@ -83,7 +99,7 @@ Items below are planned, not yet built.
 |       `-- README.md
 ```
 
-The network configuration is the only infrastructure currently implemented. Application source, Helm charts, and delivery manifests will be added as those stages are completed.
+The network configuration is the only AWS infrastructure currently implemented. Application source and container build definitions are under `app/`; Helm charts, delivery manifests, and cloud deployment definitions will follow as those stages are completed.
 
 ## Working with the Terraform code
 

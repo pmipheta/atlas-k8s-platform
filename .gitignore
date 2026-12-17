@@ -23,6 +23,13 @@ kubeconfig.*
 .kube/
 *.log
 
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+coverage.xml
+
 # Editors and operating systems
 .vscode/
 .idea/

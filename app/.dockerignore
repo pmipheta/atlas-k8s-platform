@@ -1,0 +1,11 @@
+.git
+.gitignore
+.dockerignore
+Dockerfile
+README.md
+*.md
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tests/
+requirements-dev.txt
