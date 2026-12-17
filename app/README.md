@@ -4,7 +4,7 @@ Atlas Incident API is a small incident-management service written in Python with
 
 ## Status
 
-The service is covered by Python unit and HTTP integration tests using the standard-library unittest runner and FastAPI's TestClient. Compilation, a native-process smoke test, and a real Linux amd64 Docker build have passed. The running container was verified as non-root UID 10001 and passed the full HTTP lifecycle smoke test; it was stopped after verification. The ARM64 build and registry publication remain pending. No image has been published to a registry yet.
+The service is covered by Python unit and HTTP integration tests using the standard-library unittest runner and FastAPI's TestClient. Compilation, a native-process smoke test, and real Linux amd64 and ARM64 Docker builds have passed. Both running containers were verified as non-root UID 10001 and passed the full HTTP lifecycle smoke test. The ARM64 container ran under emulation on the amd64 host; this is functional evidence, not native Graviton performance evidence. Both containers were stopped after verification. No image has been published to a registry yet.
 
 Services and incidents are held in process memory. Restarting the service loses all records, and multiple replicas do not share state. Durable shared storage is required before relying on multiple replicas or retaining data across deployments.
 
@@ -190,7 +190,9 @@ docker run --rm -p 8080:8080 -e PORT=8080 atlas-api:v0.3.0-local
 Build an ARM64 Linux image for future Graviton workers with Buildx:
 
 ~~~powershell
-docker buildx build --platform linux/arm64 --build-arg VERSION=v0.3.0-local -t atlas-api:v0.3.0-arm64 --load app
+docker buildx build --platform linux/arm64 --build-arg VERSION=v0.3.0-local -t atlas-api:v0.3.0-local-arm64 --load app
 ~~~
 
-The image uses python:3.13-slim in a multi-stage build, installs pinned dependencies into an isolated prefix, copies only the application package into the runtime, and runs as unprivileged UID 10001. The local amd64 build command was verified on 2026-12-17: Docker Desktop completed 18/18 build steps and created atlas-api:v0.3.0-local. Docker inspect while the temporary smoke container was running reported user=10001, image=atlas-api:v0.3.0-local, status=running. The smoke container was then stopped and removed with --rm. The ARM64 command is the next target and is not yet verified.
+The image uses python:3.13-slim in a multi-stage build, installs pinned dependencies into an isolated prefix, copies only the application package into the runtime, and runs as unprivileged UID 10001. The local amd64 build command was verified on 2026-12-17: Docker Desktop completed 18/18 build steps and created atlas-api:v0.3.0-local. Docker inspect while the temporary smoke container was running reported user=10001, image=atlas-api:v0.3.0-local, status=running. The smoke container was then stopped and removed with --rm.
+
+The ARM64 Buildx command was also verified: Docker built 18/18 steps for a separate image atlas-api:v0.3.0-local-arm64, inspected as arch=arm64, os=linux, user=10001. Its temporary container ran under emulation on the amd64 host and passed the complete HTTP lifecycle smoke test. It was stopped and removed, and the published port was confirmed closed. Both images remain local to this Docker engine; neither is in ECR or another registry yet.

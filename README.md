@@ -4,7 +4,7 @@ Atlas is a personal cloud engineering project: a small, cost-controlled Kubernet
 
 ## Current status
 
-**Stage: network foundation provisioned and verified; application implemented and tested locally. No billable AWS resources are running yet.**
+**Stage: network foundation provisioned and verified; Python application implemented and tested in local amd64 and ARM64 containers. No billable AWS resources are running yet.**
 
 | Area | State |
 |---|---|
@@ -12,12 +12,12 @@ Atlas is a personal cloud engineering project: a small, cost-controlled Kubernet
 | Network | One VPC with three public and three private subnets across three availability zones |
 | Terraform | 17 resource instances applied; follow-up plan reports no changes |
 | Billable infrastructure | None: no NAT gateway, Elastic IP, EC2, EKS, RDS, or load balancer |
-| Application workload | Atlas Incident API v0.3 implemented in Python with FastAPI: register services, manage incident lifecycles, filter timelines, and expose health, readiness, structured JSON logs, Prometheus metrics, and graceful draining. Local tests passed. Linux amd64 image built and verified in a running container as non-root UID 10001; ARM64 build and registry publication remain pending. |
+| Application workload | Atlas Incident API v0.3 in Python with FastAPI: services, incident lifecycle, filters, health/readiness, structured logs, metrics, graceful draining. Local tests passed. Linux amd64 and ARM64 images built as non-root UID 10001; both passed full HTTP container smoke checks (ARM64 under emulation on amd64). Images remain local only; registry publication is pending. |
 | Kubernetes platform | Planned; not yet implemented |
 
 The provisioned foundation is defined in [infra/terraform](infra/terraform/README.md). It includes one VPC, an internet gateway, two custom route tables, six route-table associations, and one public internet route. The AWS account's Billing page confirmed **US$0.00 due and US$100.00 credits remaining** after provisioning. These base network resources have no hourly charge.
 
-The application workload, [Atlas Incident API](app/README.md), is implemented and tested locally as the second milestone. Operators can register services, open incidents with sev1-sev4 severity, append timestamped status updates, and inspect current and resolved incidents. On 2026-12-17 the Python image was built locally as **atlas-api:v0.3.0-local** and verified in a running Docker container: health, readiness, service registration, incident creation, lifecycle transitions, conflict rejection, filters, and metrics all passed. Docker inspect reported user=10001 and image=atlas-api:v0.3.0-local while running; the container was stopped and its port closed afterward. It is not yet deployed to AWS: ARM64 verification, ECR publication, EKS cluster, and Kubernetes manifests are upcoming work. The API currently uses in-memory storage, so data is lost on restart and is not shared across replicas.
+The application workload, [Atlas Incident API](app/README.md), is implemented and tested locally as the second milestone. Operators can register services, open incidents with sev1-sev4 severity, append timestamped status updates, and inspect current and resolved incidents. On 2026-12-17 the Python image was built locally as **atlas-api:v0.3.0-local** for linux/amd64 and verified in a running Docker container: health, readiness, service registration, incident creation, lifecycle transitions, conflict rejection, filters, and metrics all passed. Docker inspect reported user=10001 and status=running; the container was stopped and its port closed. The ARM64 image **atlas-api:v0.3.0-local-arm64** was then cross-built with Buildx in 53.9 seconds, inspected as arch=arm64, os=linux, user=10001, and also passed the full HTTP lifecycle smoke test under emulation on the amd64 host. Its container was stopped and port 18082 closed. Execution under emulation is functional evidence, not native Graviton performance evidence. It is not yet deployed to AWS: ECR publication, EKS cluster, and Kubernetes manifests are upcoming work. The API currently uses in-memory storage, so data is lost on restart and is not shared across replicas.
 
 ## Current network architecture
 
