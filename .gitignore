@@ -1,0 +1,30 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+override.tf
+override.tf.json
+
+# Credentials and private keys
+.tools/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+credentials
+credentials.csv
+
+# Kubernetes access and local files
+kubeconfig
+kubeconfig.*
+.kube/
+*.log
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
