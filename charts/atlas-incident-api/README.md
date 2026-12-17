@@ -4,7 +4,7 @@ This chart packages Atlas Incident API as a Kubernetes Deployment and ClusterIP 
 
 ## Status
 
-Chart version 0.1.0 targets application version 0.3.0. It has been linted with Helm v4.3.3 using strict mode and rendered successfully with helm template. It has not yet been installed on a live Kubernetes cluster when this document was first authored; verification evidence is recorded after the local kind deployment. The application image is not yet published to ECR or another registry.
+Chart version 0.1.0 targets application version 0.3.0. It was linted with Helm v4.3.3 using strict mode and rendered successfully with helm template. It has since been installed and functionally verified on Docker Desktop Kubernetes v1.36.1 using the single-node Kubeadm cluster and the locally built linux/amd64 image. The release reached deployed state, the Pod was Running and Ready with zero restarts, and the full HTTP lifecycle test passed through the ClusterIP Service. The application image is not yet published to ECR or another registry.
 
 ## Resources created
 
@@ -28,6 +28,23 @@ The chart matches the application image's security model:
 - Resource labels follow app.kubernetes.io conventions plus Helm chart metadata. Prometheus-style scrape annotations are included for the default metrics port 8080; they do not install Prometheus.
 
 The application uses process-local memory. Keep replicaCount at 1 until a durable shared store is implemented. Running multiple replicas would allow different pods to return different services and incidents. The chart does not pretend the workload is horizontally consistent yet.
+
+## Verified local Kubernetes deployment — 2026-12-18
+
+The verification used Docker Desktop's built-in Kubernetes feature with the Kubeadm single-node cluster on Docker runtime 29.10.1. The host amd64 image was already in Docker Desktop's shared engine image store, so no separate cluster image-load step was required.
+
+~~~powershell
+helm install atlas-local .\charts\atlas-incident-api --namespace atlas-local --create-namespace --set image.tag=v0.3.0-local --set image.pullPolicy=Never --wait --timeout 60s
+kubectl rollout status deployment/atlas-local-atlas-incident-api --namespace atlas-local
+kubectl get deployment,replicaset,pod,service --namespace atlas-local --output wide
+kubectl port-forward service/atlas-local-atlas-incident-api 18083:80 --namespace atlas-local
+~~~
+
+Helm returned STATUS deployed and the rollout completed successfully. The running pod reported ready true, started true, zero restarts, pod IP 10.1.0.6 on node docker-desktop. The Service selected that pod and its Endpoints contained 10.1.0.6:8080. Live inspection confirmed non-root UID/GID 10001, RuntimeDefault seccomp, allowPrivilegeEscalation false, readOnlyRootFilesystem true, capabilities.drop [ALL], no automatic service-account token mount, the 16Mi /tmp volume, expected resource requests and limits, and passing startup/liveness/readiness probes. Startup initially logged a connection-refused probe warning before the Python process bound port 8080; it cleared automatically without a restart. Pod logs were structured JSON including probe requests and the API's http_request events.
+
+Through the port-forward to the Service, the API returned version 0.3.0 from chart appVersion. Registering payments returned 201; duplicate registration returned 409. Creating an incident returned 201 with an inc_ ID and default initial message. Identified, monitoring, and resolved updates succeeded; backward transition and post-resolution update returned 409. The resolved incident had four updates and resolved_at. A second incident was returned as the only open one by the filter. Invalid status filter and unknown service returned 422. Final metrics showed atlas_build_info v0.3.0, opened_total 2, updates_total 3, open gauge 1. The port-forward process was stopped and port 18083 confirmed closed. The local release remains running for inspection; it uses no AWS resources.
+
+A separate standalone kind CLI attempt failed before cluster creation because the downloaded kind process could not access Docker Desktop's named pipe. Docker Desktop's own Kubeadm cluster option was used instead and is the verified local path. The kind instructions below remain an alternative for environments where the Docker integration works.
 
 ## Prerequisites
 

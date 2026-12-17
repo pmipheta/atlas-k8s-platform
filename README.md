@@ -13,7 +13,7 @@ Atlas is a personal cloud engineering project: a small, cost-controlled Kubernet
 | Terraform | 17 resource instances applied; follow-up plan reports no changes |
 | Billable infrastructure | None: no NAT gateway, Elastic IP, EC2, EKS, RDS, or load balancer |
 | Application workload | Atlas Incident API v0.3 in Python with FastAPI: services, incident lifecycle, filters, health/readiness, structured logs, metrics, graceful draining. Local tests passed. Linux amd64 and ARM64 images built as non-root UID 10001; both passed full HTTP container smoke checks (ARM64 under emulation on amd64). Images remain local only; registry publication is pending. |
-| Deployment packaging | Helm chart charts/atlas-incident-api defines Deployment, ClusterIP Service, probes, resource limits, and non-root hardening for the API. Linted and rendered with Helm v4.3.3. Live local kind deployment and EKS deployment are upcoming. |
+| Deployment packaging | Helm chart charts/atlas-incident-api defines Deployment, ClusterIP Service, probes, resource limits, and non-root hardening. Verified live on local Docker Desktop Kubernetes v1.36.1: Helm status deployed, Pod 1/1 Running Ready with zero restarts, non-root/read-only RuntimeDefault security settings enforced, Service endpoints populated, structured probe and API logs observed, and full HTTP incident lifecycle passed through a port-forward. Still local only; EKS deployment is upcoming. |
 | Kubernetes platform | Planned; not yet implemented |
 
 The provisioned foundation is defined in [infra/terraform](infra/terraform/README.md). It includes one VPC, an internet gateway, two custom route tables, six route-table associations, and one public internet route. The AWS account's Billing page confirmed **US$0.00 due and US$100.00 credits remaining** after provisioning. These base network resources have no hourly charge.
@@ -60,7 +60,7 @@ Items below are planned, not yet built.
 - Package Atlas Incident API as a signed multi-architecture container image and publish it to Amazon ECR
 - Deploy Atlas Incident API to EKS with durable shared storage before relying on multiple replicas for consistent data
 - Provision a cost-controlled Amazon EKS cluster and managed node group with Terraform
-- Verify the Helm chart on a local kind cluster, then deliver Helm releases through Argo CD using GitOps
+- Deliver Helm releases through Argo CD using GitOps on EKS (chart already verified on local Kubernetes)
 - Add autoscaling where measurements justify it
 - Apply least-privilege workload permissions, private networking controls, secret management, and admission policies
 - Add metrics, logs, traces, dashboards, alerts, and service-level objectives
