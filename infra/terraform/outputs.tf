@@ -52,3 +52,18 @@ output "private_route_table_id" {
   description = "Route table shared by the three private subnets. No NAT route exists yet."
   value       = aws_route_table.private.id
 }
+
+output "ecr_repository_name" {
+  description = "Private ECR repository name for the Atlas Incident API image."
+  value       = aws_ecr_repository.api.name
+}
+
+output "ecr_repository_url" {
+  description = "Private ECR repository URI used for docker tag and push."
+  value       = aws_ecr_repository.api.repository_url
+}
+
+output "ecr_repository_arn" {
+  description = "ARN of the private ECR repository."
+  value       = aws_ecr_repository.api.arn
+}
