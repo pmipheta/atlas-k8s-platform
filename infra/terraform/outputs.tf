@@ -67,3 +67,43 @@ output "ecr_repository_arn" {
   description = "ARN of the private ECR repository."
   value       = aws_ecr_repository.api.arn
 }
+# EKS and networking outputs for follow-up commands. No kubeconfig or secret is stored here.
+output "eks_cluster_name" {
+  description = "Name of the EKS cluster."
+  value       = aws_eks_cluster.this.name
+}
+
+output "eks_cluster_version" {
+  description = "Kubernetes version requested for EKS."
+  value       = aws_eks_cluster.this.version
+}
+
+output "eks_cluster_endpoint" {
+  description = "Public EKS API endpoint used by kubectl. Not a password."
+  value       = aws_eks_cluster.this.endpoint
+}
+
+output "eks_cluster_security_group_id" {
+  description = "AWS-created cluster security group."
+  value       = aws_eks_cluster.this.vpc_config[0].cluster_security_group_id
+}
+
+output "eks_node_group_name" {
+  description = "Managed node group name."
+  value       = aws_eks_node_group.general.node_group_name
+}
+
+output "eks_node_role_arn" {
+  description = "IAM role used by worker nodes."
+  value       = aws_iam_role.eks_nodes.arn
+}
+
+output "nat_gateway_id" {
+  description = "Single NAT gateway providing private worker egress."
+  value       = aws_nat_gateway.this.id
+}
+
+output "nat_public_ip" {
+  description = "Elastic IP attached to the NAT gateway."
+  value       = aws_eip.nat.public_ip
+}

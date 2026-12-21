@@ -4,23 +4,23 @@ Atlas is a personal cloud engineering project: a small, cost-controlled Kubernet
 
 ## Current status
 
-**Stage: multi-AZ AWS network foundation provisioned; private Amazon ECR repository created and ARM64 Incident API image published. Application verified in local amd64 and ARM64 containers and on Docker Desktop Kubernetes. No hourly NAT, EKS, worker, load-balancer, or database resources are running yet.**
+**Stage: Atlas Incident API v0.3.0 deployed and functionally verified on real Amazon EKS 1.36 in Sydney, using two private Graviton workers and the ARM64 image from private ECR. See the [verified EKS deployment record](docs/eks-verification.md). The EKS, worker, NAT, and public-IPv4 resources are temporary paid resources and must be destroyed after the timed session; ECR storage remains the only ongoing billable resource afterward. No load balancer, database, or monitoring stack exists yet.**
 
 | Area | State |
 |---|---|
 | AWS region | Asia Pacific (Sydney), `ap-southeast-2` |
 | Network | One VPC with three public and three private subnets across three availability zones |
-| Terraform | 19 resource instances applied: 17 network foundation resources plus the ECR repository and its lifecycle policy; follow-up plan reports no changes |
-| Billable infrastructure | Only ECR image storage at US$0.10/GB-month: one tagged ARM64 image of 46.2 MiB (about US$0.0045/month at list price). No NAT gateway, Elastic IP, EC2, EKS, RDS, or load balancer exists; EKS/NAT cleanup rules begin when those are added. |
-| Application workload | Atlas Incident API v0.3 in Python with FastAPI: services, incident lifecycle, filters, health/readiness, structured logs, metrics, graceful draining. Local tests passed. Linux amd64 and ARM64 images built as non-root UID 10001; both passed full HTTP container smoke checks (ARM64 under emulation on amd64). The ARM64 image is published in private ECR repository atlas-api as v0.3.0-arm64 (digest sha256:b84bff17…, 46.2 MiB, linux/arm64). The amd64 image remains local only. |
-| Deployment packaging | Helm chart charts/atlas-incident-api defines Deployment, ClusterIP Service, probes, resource limits, and non-root hardening. Verified live on local Docker Desktop Kubernetes v1.36.1: Helm status deployed, Pod 1/1 Running Ready with zero restarts, non-root/read-only RuntimeDefault security settings enforced, Service endpoints populated, structured probe and API logs observed, and full HTTP incident lifecycle passed through a port-forward. Still local only; EKS deployment is upcoming. |
-| Kubernetes platform | Planned; not yet implemented |
+| Terraform | 33 managed resource instances: 19 network/ECR plus EKS, IAM roles and attachments, operator access entry/association, one NAT gateway and EIP, private NAT route, and a two-node managed node group; the configuration with the eligible t4g.small worker type reported no drift |
+| Billable infrastructure | While the timed session ran: EKS control plane, two t4g.small On-Demand workers and gp3 root volumes, one NAT gateway with Elastic IP, and the 46.2 MiB ARM64 ECR image. Planning estimate about US$0.21/hour for the full running environment before small data-processing charges and tax. No ALB, RDS, or monitoring servers. Paid EKS/NAT/workers must be destroyed after evidence collection; actual credit use must come from Billing. |
+| Application workload | Atlas Incident API v0.3 in Python with FastAPI: services, incident lifecycle, filters, health/readiness, structured logs, metrics, graceful draining. Local tests passed. Linux amd64 and ARM64 images built as non-root UID 10001; both passed full HTTP container smoke checks (ARM64 under emulation on amd64). The ARM64 image is published in private ECR repository atlas-api as v0.3.0-arm64 (digest sha256:b84bff17…, 46.2 MiB, linux/arm64) and was pulled by an EKS worker in 2.537 seconds. It passed a live EKS HTTP lifecycle and metrics check. The amd64 image remains local only. |
+| Deployment packaging | Helm chart charts/atlas-incident-api defines Deployment, ClusterIP Service, probes, resource limits, and non-root hardening. Verified on local Docker Desktop Kubernetes v1.36.1 and then on real EKS 1.36. On EKS, Helm release atlas in namespace atlas reached STATUS deployed, revision 1; Deployment 1/1 available; Pod Running/Ready with zero restarts, private Pod IP, non-root UID10001/read-only rootfs/capabilities dropped, Service endpoints populated, structured logs observed, and image pulled from ECR. Full HTTP lifecycle, filters, terminal 409 rejection, and metrics verified through a temporary port-forward. |
+| Kubernetes platform | Amazon EKS cluster atlas-learning, version 1.36, ACTIVE, API_AND_CONFIG_MAP authentication. Managed node group general-arm64 ACTIVE with two t4g.small ARM64 AL2023 workers in private subnets across ap-southeast-2b and ap-southeast-2c; 2/2 desired nodes Ready, zero application restarts. One NAT gateway serves worker egress. Argo CD, HPA, cluster autoscaling, ingress, and monitoring stack remain planned. |
 
 The provisioned foundation is defined in [infra/terraform](infra/terraform/README.md). It includes one VPC, an internet gateway, two custom route tables, six route-table associations, and one public internet route. The AWS account's Billing page confirmed **US$0.00 due and US$100.00 credits remaining** after provisioning. These base network resources have no hourly charge.
 
 The Terraform configuration now also creates private ECR repository **atlas-api** with immutable tags, AES-256 encryption, scan-on-push enabled, and lifecycle rules to expire untagged images after seven days and retain at most ten tagged images. Terraform verified no drift after creation. On 2026-12-21 Docker logged in with temporary AWS credentials and pushed the verified linux/arm64 image as **v0.3.0-arm64**. ECR reported manifest-list digest **sha256:b84bff171f4baf819d8c118e5b1a1259e2352445571907561c9320e396f5d371**, size **48,448,540 bytes (46.2 MiB)**, pushed at 22:26 +07. Manifest inspection confirmed a linux/arm64 image plus BuildKit attestation metadata. At list price, 46.2 MiB of storage is about US$0.0045 per month; a fresh Billing screenshot after the push is still pending. The ECR basic scan report was not yet available when checked, so it is not claimed as passed.
 
-The application workload, [Atlas Incident API](app/README.md), is implemented and tested locally as the second milestone. Operators can register services, open incidents with sev1-sev4 severity, append timestamped status updates, and inspect current and resolved incidents. On 2026-12-17 the Python image was built locally as **atlas-api:v0.3.0-local** for linux/amd64 and verified in a running Docker container: health, readiness, service registration, incident creation, lifecycle transitions, conflict rejection, filters, and metrics all passed. Docker inspect reported user=10001 and status=running; the container was stopped and its port closed. The ARM64 image **atlas-api:v0.3.0-local-arm64** was then cross-built with Buildx in 53.9 seconds, inspected as arch=arm64, os=linux, user=10001, and also passed the full HTTP lifecycle smoke test under emulation on the amd64 host. Its container was stopped and port 18082 closed. Execution under emulation is functional evidence, not native Graviton performance evidence. On 2026-12-21 the ARM64 image was pushed to private Amazon ECR and verified there by digest, size, and platform. It is not yet deployed to AWS compute: the EKS cluster, Terraform worker/IAM/NAT resources, and GitOps delivery are upcoming work. The API currently uses in-memory storage, so data is lost on restart and is not shared across replicas.
+The application workload, [Atlas Incident API](app/README.md), is implemented and tested locally as the second milestone. Operators can register services, open incidents with sev1-sev4 severity, append timestamped status updates, and inspect current and resolved incidents. On 2026-12-17 the Python image was built locally as **atlas-api:v0.3.0-local** for linux/amd64 and verified in a running Docker container: health, readiness, service registration, incident creation, lifecycle transitions, conflict rejection, filters, and metrics all passed. Docker inspect reported user=10001 and status=running; the container was stopped and its port closed. The ARM64 image **atlas-api:v0.3.0-local-arm64** was then cross-built with Buildx in 53.9 seconds, inspected as arch=arm64, os=linux, user=10001, and also passed the full HTTP lifecycle smoke test under emulation on the amd64 host. Its container was stopped and port 18082 closed. Execution under emulation is functional evidence, not native Graviton performance evidence. On 2026-12-21 the ARM64 image was pushed to private Amazon ECR and verified there by digest, size, and platform. On 2026-12-22 Terraform provisioned EKS and two private t4g.small Graviton workers, then Helm deployed the same chart with release name atlas in namespace atlas from the ECR image. Through an EKS port-forward a payments service was registered, incident inc_6defb369d5d0b764 opened, advanced through identified, monitoring (submitted twice, both accepted as same-status notes), and resolved; a post-resolution update returned 409. Resolved filter returned count 1 with five timeline entries; open filter returned count 0. Metrics showed build version 0.3.0, opened_total 1, updates_total 4, open gauge 0. Full evidence and trade-offs are in [the verified EKS record](docs/eks-verification.md). The API currently uses in-memory storage, so data is lost on restart and is not shared across replicas.
 
 ## Current network architecture
 
@@ -59,9 +59,8 @@ See [ADR 0001](docs/decisions/0001-cost-constrained-learning-architecture.md) fo
 
 Items below are planned, not yet built.
 
-- Deploy Atlas Incident API to EKS with durable shared storage before relying on multiple replicas for consistent data
-- Provision a cost-controlled Amazon EKS cluster and managed node group with Terraform
-- Deliver Helm releases through Argo CD using GitOps on EKS (chart already verified on local Kubernetes)
+- Add durable shared storage and a consistency model before relying on multiple replicas
+- Automate image build/publish and deliver Helm releases through Argo CD using GitOps on EKS
 - Add autoscaling where measurements justify it
 - Apply least-privilege workload permissions, private networking controls, secret management, and admission policies
 - Add metrics, logs, traces, dashboards, alerts, and service-level objectives
@@ -94,8 +93,9 @@ Items below are planned, not yet built.
 |       |-- templates/
 |       `-- README.md
 |-- docs/
-|   `-- decisions/
-|       `-- 0001-cost-constrained-learning-architecture.md
+|   |-- decisions/
+|   |   `-- 0001-cost-constrained-learning-architecture.md
+|   `-- eks-verification.md
 |-- infra/
 |   `-- terraform/
 |       |-- versions.tf
@@ -104,12 +104,14 @@ Items below are planned, not yet built.
 |       |-- locals.tf
 |       |-- network.tf
 |       |-- ecr.tf
+|       |-- eks.tf
+|       |-- access.tf
 |       |-- outputs.tf
 |       |-- .terraform.lock.hcl
 |       `-- README.md
 ```
 
-The Terraform configuration currently implements the network foundation and private ECR registry. Application source and container definitions are under `app/`; the Helm chart is under `charts/`. EKS compute, delivery manifests, and cloud deployment stages remain upcoming work.
+The Terraform configuration implements the network foundation, private ECR registry, EKS and managed Graviton worker group, required IAM, operator access, and single-NAT egress. Application source and container definitions are under `app/`; the Helm chart is under `charts/`. GitOps delivery, autoscaling, ingress, and a cluster monitoring stack remain upcoming work.
 
 ## Working with the Terraform code
 

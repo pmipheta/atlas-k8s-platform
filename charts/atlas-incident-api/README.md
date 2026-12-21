@@ -1,10 +1,10 @@
 # Atlas Incident API Helm chart
 
-This chart packages Atlas Incident API as a Kubernetes Deployment and ClusterIP Service. It is intended for local development clusters now and for the future Amazon EKS deployment of the same workload.
+This chart packages Atlas Incident API as a Kubernetes Deployment and ClusterIP Service. The same chart was verified on local Docker Desktop Kubernetes and on Amazon EKS using the published ARM64 image from private ECR.
 
 ## Status
 
-Chart version 0.1.0 targets application version 0.3.0. It was linted with Helm v4.3.3 using strict mode and rendered successfully with helm template. It has since been installed and functionally verified on Docker Desktop Kubernetes v1.36.1 using the single-node Kubeadm cluster and the locally built linux/amd64 image. The release reached deployed state, the Pod was Running and Ready with zero restarts, and the full HTTP lifecycle test passed through the ClusterIP Service. The application image is not yet published to ECR or another registry.
+Chart version 0.1.0 targets application version 0.3.0. It was linted with Helm v4.3.3 using strict mode and rendered successfully with helm template. It was verified on Docker Desktop Kubernetes v1.36.1 using the single-node Kubeadm cluster and locally built linux/amd64 image, then on Amazon EKS 1.36 with two private ARM64 t4g.small workers and the ECR-hosted linux/arm64 v0.3.0-arm64 image. Both releases reached deployed state with a Running, Ready Pod and zero restarts; live HTTP lifecycle, conflict rejection, filters, and metrics were checked. See [the verified EKS deployment record](../../docs/eks-verification.md). The application image is published to private Amazon ECR.
 
 ## Resources created
 
@@ -29,6 +29,10 @@ The chart matches the application image's security model:
 
 The application uses process-local memory. Keep replicaCount at 1 until a durable shared store is implemented. Running multiple replicas would allow different pods to return different services and incidents. The chart does not pretend the workload is horizontally consistent yet.
 
+## Verified Amazon EKS deployment — 2026-12-22
+
+The ECR image was installed as release `atlas` in namespace `atlas` with context `atlas-learning`, image repository the private ECR URI, tag `v0.3.0-arm64`, and pullPolicy `IfNotPresent`. Helm revision 1 reported deployed. Deployment 1/1 available, Pod Running/Ready with zero restarts, Service ClusterIP-only with its Endpoint populated. The worker pulled the image from ECR in 2.537 seconds. Live HTTP tests through a port-forward registered payments, created an incident, progressed investigating to identified to monitoring to resolved, rejected a post-resolution update with 409, returned resolved count 1 and open count 0, and exposed opened_total 1, updates_total 4, open gauge 0. Both monitoring submissions were accepted as separate same-status notes. Limitations: temporary port-forward rather than ingress, one application replica, process-memory storage, no autoscaling or cluster monitoring stack. See [the full evidence record](../../docs/eks-verification.md).
+
 ## Verified local Kubernetes deployment — 2026-12-18
 
 The verification used Docker Desktop's built-in Kubernetes feature with the Kubeadm single-node cluster on Docker runtime 29.10.1. The host amd64 image was already in Docker Desktop's shared engine image store, so no separate cluster image-load step was required.
@@ -49,7 +53,7 @@ A separate standalone kind CLI attempt failed before cluster creation because th
 ## Prerequisites
 
 - Helm 3.8+ or Helm 4. The chart was authored and checked with Helm v4.3.3; apiVersion v2 charts are supported by recent Helm 3 releases as well.
-- Kubernetes 1.27 or newer for the local kind deployment. EKS compatibility will be verified when AWS verification completes.
+- Kubernetes 1.27 or newer for the local kind deployment. Verified on Amazon EKS 1.36 with Linux ARM64 t4g.small workers and AL2023_ARM_64_STANDARD AMIs.
 - For the local kind workflow: Docker Desktop running Linux containers, kubectl, kind v0.33.0 or compatible, and the locally built amd64 image atlas-api:v0.3.0-local.
 
 ## Local installation with kind
