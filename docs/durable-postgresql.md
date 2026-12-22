@@ -151,8 +151,8 @@ The first harness attempt used `DROP DATABASE … WITH (FORCE)` on the same serv
 
 ## Next steps (not claimed complete)
 
-1. Retrieve current eligible RDS engine/instance options and official Sydney prices.
-2. Add Terraform for private RDS PostgreSQL, security groups, subnet group, credential management, backup retention and outputs — review a costed plan before applying.
+1. RDS research complete: PostgreSQL 17.7 orderable; official Sydney db.t4g.micro Single-AZ US$0.025/hour and gp3 US$0.138/GB-month. Free Plan eligibility for RDS still must be tested only in an approved session.
+2. RDS Terraform now validated and merely planned: 19 additions (14 returning EKS resources +5 RDS resources), zero changes/destructions. Added resources are private subnet group, dedicated RDS security group with no egress and TCP5432 ingress only from EKS cluster SG, postgres17 TLS-required parameter group, and db.t4g.micro RDS with 20GiB gp3, seven-day backups, RDS-managed master password, no final snapshot for timed disposal. No RDS resource has been created yet.
 3. Build/push app 0.4.0 images, deploy via Helm with Secret-provided URL, verify readiness and data across Pod replacement.
 4. Verify RDS backup/snapshot restore into a separate instance on a timed session.
 5. Destroy paid resources, verify live cleanup and record Billing + evidence in Git.

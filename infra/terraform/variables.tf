@@ -75,3 +75,66 @@ variable "eks_admin_role_name" {
   type        = string
   default     = "managed/AccountFullAccessRole"
 }
+
+
+variable "rds_engine_version" {
+  description = "PostgreSQL engine version offered by RDS in Sydney."
+  type        = string
+  default     = "17.7"
+
+  validation {
+    condition     = can(regex("^17\\.[0-9]+$", var.rds_engine_version))
+    error_message = "This initial configuration allows supported PostgreSQL 17 minor versions only."
+  }
+}
+
+variable "rds_instance_class" {
+  description = "Small RDS Graviton class. db.t4g.micro is the lowest-cost default; account eligibility must still be confirmed before creation."
+  type        = string
+  default     = "db.t4g.micro"
+
+  validation {
+    condition     = contains(["db.t4g.micro", "db.t4g.small", "db.t4g.medium"], var.rds_instance_class)
+    error_message = "This cost guardrail allows only db.t4g.micro, db.t4g.small, or db.t4g.medium."
+  }
+}
+
+variable "rds_allocated_storage_gib" {
+  description = "Encrypted gp3 storage allocated to the single-AZ RDS instance."
+  type        = number
+  default     = 20
+  validation {
+    condition     = var.rds_allocated_storage_gib >= 20 && var.rds_allocated_storage_gib <= 100
+    error_message = "Keep the initial RDS storage between 20 and 100 GiB to bound cost."
+  }
+}
+
+variable "rds_backup_retention_days" {
+  description = "Automated backup retention window for restore exercises (1-35 days)."
+  type        = number
+  default     = 7
+  validation {
+    condition     = var.rds_backup_retention_days >= 1 && var.rds_backup_retention_days <= 35
+    error_message = "Backup retention must be between 1 and 35 days."
+  }
+}
+
+variable "rds_database_name" {
+  description = "Initial PostgreSQL application database name."
+  type        = string
+  default     = "atlas"
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9_]{0,62}$", var.rds_database_name))
+    error_message = "Database name must start with a lowercase letter and contain lowercase letters, digits, or underscores."
+  }
+}
+
+variable "rds_master_username" {
+  description = "RDS master username. The password is managed by RDS in Secrets Manager, not Terraform."
+  type        = string
+  default     = "atlas_admin"
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9_]{2,31}$", var.rds_master_username))
+    error_message = "Master username must be 3-32 lowercase letters, digits, or underscores and start with a letter."
+  }
+}

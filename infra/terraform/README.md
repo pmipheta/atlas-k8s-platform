@@ -4,7 +4,21 @@ This directory is the root Terraform configuration for the Atlas AWS platform. I
 
 ## Implemented scope
 
-The configuration defines the **free network foundation**, a **private Amazon ECR registry**, and a **cost-controlled EKS environment**. The EKS code was applied and verified in a timed session, then destroyed by reviewed targets; the current applied baseline is the free network plus ECR.
+The configuration defines the **free network foundation**, a **private Amazon ECR registry**, a **cost-controlled EKS environment**, and an **unapplied private RDS PostgreSQL stage**. The EKS code was applied and verified in a timed session, then destroyed by reviewed targets; the current applied baseline is the free network plus ECR.
+
+### Phase 1 RDS code — reviewed read-only, not yet applied
+
+rds.tf defines:
+
+- aws_db_subnet_group.atlas using only the three private subnets
+- Dedicated aws_security_group.rds with no egress rules and one ingress rule for TCP 5432 from the EKS cluster security group only
+- aws_db_parameter_group.atlas on postgres17 with rds.force_ssl=1
+- aws_db_instance.atlas: PostgreSQL 17.7, db.t4g.micro by default (variables restrict choices to db.t4g.micro/small/medium), 20 GiB encrypted gp3, private, Single-AZ, seven-day automated backup retention, RDS-managed master password in Secrets Manager, auto minor upgrades off, enhanced monitoring/Performance Insights disabled to avoid extra charges, final snapshots skipped and deletion protection off for this disposable timed stage
+- Outputs: identifier, private address, port, database, engine version, security group ID, RDS-managed secret ARN (never the password)
+
+Official Sydney rates fetched on 2026-12-22: db.t4g.micro Single-AZ PostgreSQL **US$0.025/hour**; gp3 **US$0.138/GB-month**. RDS adds about **US$0.0288/hour** with 20 GiB storage to the earlier ~US$0.21/hour full EKS estimate, roughly **US$0.24/hour combined**. A temporary restored DB for the restore exercise adds approximately US$0.029/hour while it exists; snapshot storage and usage data charges need checking in Billing. This is an estimate, not a quote or measured bill.
+
+terraform validate passes. Read-only plan on 2026-12-22: **19 to add, 0 to change, 0 to destroy** — the previously reviewed 14 EKS resources plus five RDS resources. AWS state still has only the 19 free/ECR baseline resources. The Free Tier API returned no usable eligibility list; db.t4g.micro is the lowest-cost candidate, but account permission is not proven until creation. Do not apply without explicit timed-session approval.
 
 - One VPC, `10.42.0.0/16`, with DNS support and DNS hostnames enabled
 - Three public subnets, one in each Sydney availability zone

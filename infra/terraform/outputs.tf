@@ -107,3 +107,40 @@ output "nat_public_ip" {
   description = "Elastic IP attached to the NAT gateway."
   value       = aws_eip.nat.public_ip
 }
+
+
+# PostgreSQL outputs. The RDS-managed password is never an output.
+output "rds_instance_identifier" {
+  description = "RDS DB instance identifier for monitoring, snapshots, and cleanup."
+  value       = aws_db_instance.atlas.identifier
+}
+
+output "rds_address" {
+  description = "Private RDS PostgreSQL hostname for the application DATABASE_URL."
+  value       = aws_db_instance.atlas.address
+}
+
+output "rds_port" {
+  description = "PostgreSQL port (5432)."
+  value       = aws_db_instance.atlas.port
+}
+
+output "rds_database_name" {
+  description = "Initial application database name."
+  value       = aws_db_instance.atlas.db_name
+}
+
+output "rds_engine_version" {
+  description = "PostgreSQL engine version requested for RDS."
+  value       = aws_db_instance.atlas.engine_version
+}
+
+output "rds_security_group_id" {
+  description = "Dedicated RDS security group, ingress only from the EKS cluster security group."
+  value       = aws_security_group.rds.id
+}
+
+output "rds_master_user_secret_arn" {
+  description = "ARN of the RDS-managed Secrets Manager secret holding master credentials and connection details. Not the password itself."
+  value       = aws_db_instance.atlas.master_user_secret[0].secret_arn
+}
