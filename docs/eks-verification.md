@@ -88,11 +88,35 @@ Four accepted updates were one identified, two monitoring notes, and one resolve
 
 These observations prove that the application exposes metrics. Prometheus server, Grafana dashboards, Alertmanager rules, and a cluster monitoring stack were **not installed or verified** in this stage.
 
-## Limitations and cleanup
+## Cleanup verification — 2026-12-22
+
+After collecting this evidence, the learner ran a targeted Terraform cleanup for 14 resources: the managed node group, EKS cluster, operator access entry and policy association, five IAM policy attachments, two IAM roles, NAT gateway, Elastic IP, and private default route. The plan was previewed as `0 to add, 0 to change, 14 to destroy` before execution. The local state subsequently contained 19 managed resources: the 17-resource free network plus ECR repository and lifecycle policy.
+
+Independent live AWS checks on 2026-12-22 at approximately 21:12 +07 confirmed:
+
+- EKS clusters: none (`[]`)
+- EC2 instances tagged for cluster `atlas-learning`: zero
+- NAT gateways: none
+- Allocated Elastic IPs: none
+- EBS volumes: none
+- Network interfaces in the project VPC: none
+- EKS-related IAM instance profiles: none
+- CloudFormation stacks: none
+- Project-named IAM roles: none
+- Private route table: only the local VPC route remains, with the three private subnet associations; no `0.0.0.0/0` route
+- Resource Groups Tagging API for project tag: 11 taggable resources remain — VPC, internet gateway, two route tables, six subnets, and ECR repository (the ECR lifecycle policy and route-table associations are not returned as separate tagged items)
+- VPC `vpc-02a1e52709905caee`: available, `10.42.0.0/16`
+- ECR image `v0.3.0-arm64`: retained, digest `sha256:b84bff171f4baf819d8c118e5b1a1259e2352445571907561c9320e396f5d371`, size 48,448,540 bytes
+
+No paid hourly EKS, EC2, NAT gateway, or public-IPv4 resource was found after cleanup. The free network foundation and small ECR registry/image were deliberately retained for future timed stages.
+
+**Billing observation after cleanup:** the learner provided a screenshot showing **Free Plan, US$0.00 amount due, US$119.58 credits remaining, 178 days remaining**. Earlier before EKS the confirmed baseline was US$100.00 credits remaining. Because the reported balance increased, credits were added or adjusted; the summary alone cannot determine the charge for this session. The ~US$0.21/hour figure remains a planning estimate, not a claim of actual consumed credits. An AWS usage/credit breakdown would be needed for exact spend. ECR storage at list price remains negligible (about half a cent per month or less for this image).
+
+## Limitations and scope
 
 - This is a personal portfolio environment, not production. No uptime percentage, latency SLO, load capacity, or native Graviton speed claim follows from this smoke test.
 - Storage is process memory: a Pod restart would erase the service and incident. One replica is intentional because multiple replicas would not share consistent state.
 - Only one application replica ran, on one of the two workers. No HPA, node autoscaler, PDB, ingress, load balancer, or GitOps controller was installed.
 - The EKS API endpoint allows public-network access authenticated by IAM. Application HTTP was reachable only through the temporary local port-forward; there was no public application endpoint.
 - One NAT gateway is a zonal cost trade-off, not full production high availability.
-- The EKS cluster, workers, NAT, and ECR storage are billable while present. After collecting this evidence, paid EKS/NAT/worker resources must be destroyed through a reviewed cleanup and verified in AWS; the free VPC foundation and small ECR image can be retained for the next stage. Actual credit usage must be recorded from Billing after cleanup, not inferred from this estimate.
+- The EKS cluster, workers, and NAT were billable while present. They were destroyed and live cleanup was verified on 2026-12-22. The small ECR image remains stored; the full ~US$0.21/hour running estimate no longer applies. Credits shown after cleanup were US$119.58 with US$0.00 due; actual session consumption is not inferable from the changed credit summary alone.

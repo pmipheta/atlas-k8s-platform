@@ -4,7 +4,7 @@ This directory is the root Terraform configuration for the Atlas AWS platform. I
 
 ## Implemented scope
 
-The current configuration contains the **free network foundation**, a **private Amazon ECR registry**, and a **cost-controlled EKS environment**:
+The configuration defines the **free network foundation**, a **private Amazon ECR registry**, and a **cost-controlled EKS environment**. The EKS code was applied and verified in a timed session, then destroyed by reviewed targets; the current applied baseline is the free network plus ECR.
 
 - One VPC, `10.42.0.0/16`, with DNS support and DNS hostnames enabled
 - Three public subnets, one in each Sydney availability zone
@@ -36,7 +36,7 @@ EKS control plane, workers, NAT gateway, and public IPv4 are paid while running.
 
 **Verified ECR state — 2026-12-21:** Terraform applied two additional resources (`aws_ecr_repository.api` and `aws_ecr_lifecycle_policy.api`), bringing the total managed count to 19. A follow-up plan found no changes. AWS confirmed repository name `atlas-api`, immutable tags, scan-on-push enabled, AES-256 encryption, and the lifecycle policy. The locally verified ARM64 image was pushed as tag `v0.3.0-arm64`; ECR reported manifest-list digest `sha256:b84bff171f4baf819d8c118e5b1a1259e2352445571907561c9320e396f5d371` and size 48,448,540 bytes (46.2 MiB). Manifest inspection confirmed a linux/arm64 image. AWS also stores attestation metadata; the registry lists a 1,735-byte attestation record and the per-platform manifest. At list price the tagged image is about US$0.0045/month before any other storage. The basic scan report was not yet available at verification time; do not claim it passed. A fresh Billing screenshot after the push was still US$100 credits before EKS.
 
-**Verified EKS state — 2026-12-22:** After a Free Plan rejection of t4g.medium, the approved replacement created the eligible node group and Terraform reported 1 added, 0 changed, 1 destroyed. The two t4g.small ARM64 workers were running in private subnets in ap-southeast-2b and ap-southeast-2c; node group ACTIVE with no health issues. Terraform subsequently added the operator access entry and policy association (2 added). The follow-up check before that access addition found no infrastructure drift. Full live deployment and smoke evidence is in [the EKS verification record](../../docs/eks-verification.md). This was a timed session; destroy paid EKS/NAT/worker resources after collecting evidence and verify cleanup in Billing.
+**Verified EKS state — 2026-12-22:** After a Free Plan rejection of t4g.medium, the approved replacement created the eligible node group and Terraform reported 1 added, 0 changed, 1 destroyed. The two t4g.small ARM64 workers were running in private subnets in ap-southeast-2b and ap-southeast-2c; node group ACTIVE with no health issues. Terraform subsequently added the operator access entry and policy association (2 added). The follow-up check before that access addition found no infrastructure drift. Full live deployment and smoke evidence is in [the EKS verification record](../../docs/eks-verification.md). This was a timed session. On 2026-12-22 the targeted cleanup removed the 14 EKS/NAT/IAM/access resources; independent live AWS checks confirmed no EKS clusters, worker EC2 instances, EBS volumes, NAT gateways, allocated EIPs, project IAM roles/instance profiles, or EKS CloudFormation stacks remained. Only the local VPC route remained in the private route table. The VPC and ECR image were retained. See the EKS verification record for the full cleanup inventory. Post-cleanup Billing screenshot showed Free Plan, US$0.00 due, and US$119.58 credits remaining with 178 days remaining; the earlier pre-EKS baseline was US$100, so the changed credit summary cannot alone establish exact session consumption.
 
 ## Usage
 
@@ -49,7 +49,7 @@ terraform validate
 terraform plan
 ```
 
-Review the plan before applying. A blanket `terraform destroy` would remove the paid EKS environment **and also** the free VPC foundation and ECR repository. It will not silently delete a non-empty ECR repository because `force_delete = false`. For session cleanup, target only paid/runtime resources after reviewing a destroy plan; retain the free network and ECR if continuing the project. Actual cleanup commands and verified results belong in the EKS verification record. Terraform state tracks all provisioned resources and must be preserved until cleanup is complete; it remains local and ignored.
+Review the plan before applying. A blanket `terraform destroy` would remove the paid EKS environment **and also** the free VPC foundation and ECR repository. It will not silently delete a non-empty ECR repository because `force_delete = false`. For session cleanup, target only paid/runtime resources after reviewing a destroy plan; retain the free network and ECR if continuing the project. Actual cleanup commands and verified results belong in the EKS verification record. Terraform state is local and ignored; after verified cleanup it tracks the 19 retained resources (plus the read-only caller-identity data lookup). Preserve it for future sessions. Recreating the EKS stage from this configuration will incur charges and requires a fresh estimate and planned timed session.
 
 ## State and security
 

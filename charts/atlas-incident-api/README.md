@@ -1,6 +1,6 @@
 # Atlas Incident API Helm chart
 
-This chart packages Atlas Incident API as a Kubernetes Deployment and ClusterIP Service. The same chart was verified on local Docker Desktop Kubernetes and on Amazon EKS using the published ARM64 image from private ECR.
+This chart packages Atlas Incident API as a Kubernetes Deployment and ClusterIP Service. The same chart was verified on local Docker Desktop Kubernetes and on Amazon EKS using the published ARM64 image from private ECR. The EKS environment was a temporary timed session; its paid AWS resources were destroyed after evidence collection. The local instructions below remain available for development.
 
 ## Status
 
