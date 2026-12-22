@@ -96,6 +96,6 @@ Live AWS checks after cleanup:
 - Retained ECR tags: both `v0.3.0-arm64` (46.2 MiB) and `v0.4.0-arm64` (51.08 MiB)
 - Terraform state: back to **19 managed baseline resources** (17 free network + ECR repository/lifecycle policy)
 
-**Pending:** fresh post-Phase-1 Billing screenshot for actual credits used. The last known pre-Phase-1 screenshot showed US$0.00 due and US$119.58 credits. Do not claim zero charges from amount due; credits may cover usage.
+**Post-cleanup Billing observation (learner-reported, 2026-12-22/23):** after all paid resources were deleted, the learner reported the Billing page still showed **US$119.58 credits remaining** on the Free Plan, with the prior known **US$0.00 amount due**. This is the observed displayed balance; it does not prove the session used zero credits or that final itemized usage has posted. Credits may absorb charges and reporting can lag. Small ECR storage for the two retained ARM64 images continues; the ~US$0.24/hour figure is a planning estimate, not a measured invoice.
 
 Limitations: still one NAT gateway (zonal cost trade-off); RDS is Single-AZ with one-day backups; app uses the shared database with the RDS master account (separate least-privilege database roles and workload identity are later security work); no connection-pool tuning or high-concurrency load test; no Argo CD, Prometheus/Grafana, ingress, or autoscaling in this phase. These do not diminish the verified transactional durability and recovery evidence.

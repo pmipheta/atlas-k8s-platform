@@ -8,7 +8,7 @@ The configuration defines the **free network foundation**, a **private Amazon EC
 
 ### Phase 1 RDS — applied, verified, then destroyed
 
-**Final Phase 1 outcome:** after correcting Free Plan RDS backup retention to one day, the remaining RDS instance was created. TLS/schema, lifecycle persistence, Pod replacement durability, two-replica shared writes, and separate-instance snapshot recovery were verified. The temporary restored instance/manual snapshot and then all 19 paid EKS/RDS/supporting resources were destroyed; live AWS checks and Terraform confirmed the 19-resource free VPC/ECR baseline. See [Phase 1 AWS evidence](../../docs/phase1-aws-verification.md).
+**Final Phase 1 outcome:** after correcting Free Plan RDS backup retention to one day, the remaining RDS instance was created. TLS/schema, lifecycle persistence, Pod replacement durability, two-replica shared writes, and separate-instance snapshot recovery were verified. The temporary restored instance/manual snapshot and then all 19 paid EKS/RDS/supporting resources were destroyed; live AWS checks and Terraform confirmed the 19-resource free VPC/ECR baseline. After cleanup the learner reported Billing still showed US$119.58 credits remaining and US$0.00 amount due on the Free Plan; displayed balance was unchanged, but this does not establish zero itemized usage. See [Phase 1 AWS evidence](../../docs/phase1-aws-verification.md).
 
 The following design description is retained for future timed use:
 
