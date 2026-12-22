@@ -27,6 +27,20 @@ class ConfigurationTests(unittest.TestCase):
         self.assertNotIn("super-secret-password", repr(config))
         self.assertNotIn(secret, repr(config))
 
+    def test_pod_identity_secret_reference_without_plaintext_url(self):
+        arn = "arn:aws:secretsmanager:ap-southeast-2:123456789012:secret:rds!db-example-AbCdEf"
+        with patch.dict(os.environ, {"ATLAS_STORE_BACKEND": "postgres", "DATABASE_SECRET_ARN": arn, "DB_HOST": "database.private.example", "DB_NAME": "atlas", "DB_PORT": "5432", "AWS_REGION": "ap-southeast-2"}, clear=True):
+            config = load_config()
+        self.assertEqual((config.database_url, config.database_secret_arn, config.database_host, config.database_port, config.database_name, config.database_sslmode, config.aws_region), ("", arn, "database.private.example", 5432, "atlas", "require", "ap-southeast-2"))
+        self.assertNotIn(arn, repr(config))
+
+    def test_secret_reference_validation_and_mutual_exclusivity(self):
+        arn = "arn:aws:secretsmanager:ap-southeast-2:123456789012:secret:rds!db-example-AbCdEf"
+        for env in [{"ATLAS_STORE_BACKEND": "postgres", "DATABASE_SECRET_ARN": arn}, {"ATLAS_STORE_BACKEND": "postgres", "DATABASE_SECRET_ARN": arn, "DB_HOST": "db.example", "DATABASE_URL": "postgresql://x:y@db:5432/x"}, {"ATLAS_STORE_BACKEND": "postgres", "DATABASE_SECRET_ARN": arn, "DB_HOST": "db.example", "DB_SSLMODE": "disable"}]:
+            with self.subTest(env=env), patch.dict(os.environ, env, clear=True):
+                with self.assertRaises(ValueError):
+                    load_config()
+
     def test_invalid_backend_and_timeouts_are_rejected(self):
         for values, message in [
             ({"ATLAS_STORE_BACKEND": "sqlite"}, "ATLAS_STORE_BACKEND must be memory or postgres"),

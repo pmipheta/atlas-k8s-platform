@@ -155,6 +155,12 @@ On SIGINT or SIGTERM, Uvicorn's graceful shutdown waits up to SHUTDOWN_TIMEOUT. 
 | ATLAS_STORE_BACKEND | memory | Storage backend: memory or postgres |
 | DATABASE_URL | empty | Required when backend is postgres; libpq DSN. Supply through a secret, never commit it; hidden from config repr and application logs |
 | DB_CONNECT_TIMEOUT | 5 | Integer seconds from 1 to 30 for database connection attempts |
+| DATABASE_SECRET_ARN | empty | Phase 2 option: approved AWS Secrets Manager ARN containing JSON `username` and `password`. If set, DATABASE_URL must be absent; the SDK resolves credentials at startup through the workload IAM role (EKS Pod Identity). URL-encoded TLS DSN stays in memory and is not logged. |
+| DB_HOST | empty | Private RDS hostname required when DATABASE_SECRET_ARN is set |
+| DB_PORT | 5432 | PostgreSQL port |
+| DB_NAME | atlas | PostgreSQL database |
+| DB_SSLMODE | require | require, verify-ca, or verify-full; disabling TLS is rejected for this credential path |
+| AWS_REGION | ap-southeast-2 | Region for the Secrets Manager client; follows AWS SDK credential chain |
 
 ## Run locally
 
