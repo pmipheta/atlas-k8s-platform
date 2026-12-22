@@ -1,6 +1,6 @@
 # Phase 3 — Argo CD GitOps (in progress)
 
-Status: local design and manifests only. No Argo CD release has been installed on AWS and no Git-driven reconciliation has yet been verified live. Phase 2 security was verified live and its paid resources destroyed; Phase 2 Billing screenshot remains awaited. No AWS resources are currently running.
+Status: **Argo CD GitOps verified live and all paid resources cleaned up on 2026-12-23.** Synced/Healthy deployment, live Kyverno-compatible chart fix, automatic drift repair, genuine Git-driven rollout at replicaCount2 and Git revert rollback to1 were observed. See [Phase 3 AWS verification and cleanup](phase3-aws-verification.md). No AWS resources are currently running. Post-Phase-3 Billing screenshot remains awaited.
 
 ## GitOps model
 
