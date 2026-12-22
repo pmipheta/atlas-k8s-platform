@@ -4,13 +4,16 @@ This chart packages Atlas Incident API as a Kubernetes Deployment and ClusterIP 
 
 ## Status
 
-Chart version 0.1.0 targets application version 0.3.0. It was linted with Helm v4.3.3 using strict mode and rendered successfully with helm template. It was verified on Docker Desktop Kubernetes v1.36.1 using the single-node Kubeadm cluster and locally built linux/amd64 image, then on Amazon EKS 1.36 with two private ARM64 t4g.small workers and the ECR-hosted linux/arm64 v0.3.0-arm64 image. Both releases reached deployed state with a Running, Ready Pod and zero restarts; live HTTP lifecycle, conflict rejection, filters, and metrics were checked. See [the verified EKS deployment record](../../docs/eks-verification.md). The application image is published to private Amazon ECR.
+**Current chart source: 0.2.0 / appVersion 0.4.0.** It adds a configurable memory/PostgreSQL backend and reads PostgreSQL ${DATABASE_URL} from an existing Kubernetes Secret. Helm v4.3.3 strict lint, memory-mode rendering, PostgreSQL secretRef rendering and missing-secret rejection passed locally on 2026-12-22. This version has not yet been deployed to AWS; application 0.4.0 image publication and RDS verification are next. See [durable PostgreSQL evidence](../../docs/durable-postgresql.md).
+
+The earlier chart 0.1.0 / application 0.3.0 was verified on Docker Desktop Kubernetes v1.36.1 and on Amazon EKS 1.36 with t4g.small ARM64 workers using the ECR-hosted v0.3.0-arm64 image. Those releases reached deployed state with a Running, Ready Pod and zero restarts; live HTTP lifecycle, conflict rejection, filters and metrics were checked. See [the verified EKS deployment record](../../docs/eks-verification.md). That paid environment was destroyed after evidence collection.
 
 ## Resources created
 
 - A Deployment with one replica by default, a zero-unavailable RollingUpdate strategy, and revision history limited to three entries
 - A ClusterIP Service exposing port 80 and forwarding to the named container port http (8080 by default)
-- No ServiceAccount, Role, ClusterRole, Secret, PersistentVolumeClaim, or external LoadBalancer. The pod uses Kubernetes' default service account but sets automountServiceAccountToken to false because the API does not call the Kubernetes API.
+- No ServiceAccount, Role, ClusterRole, Secret, PersistentVolumeClaim, or external LoadBalancer is created by this chart. In PostgreSQL mode the Deployment references a database Secret that must already exist and is managed separately. The pod uses Kubernetes' default service account but sets automountServiceAccountToken to false because the API does not call the Kubernetes API.
+- Backend and optional secret settings: ${store.backend} (memory or postgres), ${store.existingSecret}, and ${store.databaseUrlKey} (DATABASE_URL). Secrets are not rendered or stored in values.
 
 ## Container and security design
 
@@ -21,15 +24,19 @@ The chart matches the application image's security model:
 - Container drops ALL Linux capabilities, disallows privilege escalation, and sets readOnlyRootFilesystem true
 - A 16Mi emptyDir is mounted at /tmp for temporary runtime files while the rest of the filesystem remains read-only
 - No shell, exec, or command override is injected; the image's python -m atlas_incident entrypoint is preserved
-- PORT is set to the configured containerPort and ATLAS_VERSION is set from the chart's appVersion
+- PORT is set to the configured containerPort, ATLAS_VERSION from appVersion, ATLAS_STORE_BACKEND from store.backend, and DB_CONNECT_TIMEOUT to 5 seconds. Only PostgreSQL mode adds DATABASE_URL via secretKeyRef to store.existingSecret.
 - CPU request 50m, memory request 64Mi, CPU limit 250m, memory limit 128Mi by default
 - Liveness GET /healthz, readiness GET /readyz, and startup GET /healthz probes target the named http port
 - terminationGracePeriodSeconds is 20 by default. The Python Uvicorn server handles termination with its configured graceful timeout.
 - Resource labels follow app.kubernetes.io conventions plus Helm chart metadata. Prometheus-style scrape annotations are included for the default metrics port 8080; they do not install Prometheus.
 
-The application uses process-local memory. Keep replicaCount at 1 until a durable shared store is implemented. Running multiple replicas would allow different pods to return different services and incidents. The chart does not pretend the workload is horizontally consistent yet.
+Default memory mode is process-local: restart loses data and replicas are inconsistent. PostgreSQL mode is shared and tested with independent store instances and concurrent terminal updates on a local database, but multi-replica Kubernetes operation and load behavior have not yet been tested. Keep replicaCount at 1 by default. The chart does not claim production horizontal scaling.
 
-## Verified Amazon EKS deployment — 2026-12-22
+## Local PostgreSQL mode verification — 2026-12-22
+
+Strict lint passed with chart 0.2.0. Rendering memory mode showed ATLAS_STORE_BACKEND=memory and no DATABASE_URL. Rendering with store.backend=postgres and store.existingSecret=atlas-db-credentials showed a secretKeyRef with key DATABASE_URL; no credential value appeared in output. Selecting postgres without a named secret failed schema validation. Application storage, concurrency and restore tests are recorded in [durable PostgreSQL evidence](../../docs/durable-postgresql.md). This chart revision is not yet deployed to EKS.
+
+## Verified Amazon EKS deployment — chart 0.1.0 / app 0.3.0, 2026-12-22
 
 The ECR image was installed as release `atlas` in namespace `atlas` with context `atlas-learning`, image repository the private ECR URI, tag `v0.3.0-arm64`, and pullPolicy `IfNotPresent`. Helm revision 1 reported deployed. Deployment 1/1 available, Pod Running/Ready with zero restarts, Service ClusterIP-only with its Endpoint populated. The worker pulled the image from ECR in 2.537 seconds. Live HTTP tests through a port-forward registered payments, created an incident, progressed investigating to identified to monitoring to resolved, rejected a post-resolution update with 409, returned resolved count 1 and open count 0, and exposed opened_total 1, updates_total 4, open gauge 0. Both monitoring submissions were accepted as separate same-status notes. Limitations: temporary port-forward rather than ingress, one application replica, process-memory storage, no autoscaling or cluster monitoring stack. See [the full evidence record](../../docs/eks-verification.md).
 

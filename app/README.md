@@ -4,9 +4,11 @@ Atlas Incident API is a small incident-management service written in Python with
 
 ## Status
 
-The service is covered by Python unit and HTTP integration tests using the standard-library unittest runner and FastAPI's TestClient. Compilation, a native-process smoke test, and real Linux amd64 and ARM64 Docker builds have passed. Both running containers were verified as non-root UID 10001 and passed the full HTTP lifecycle smoke test. The ARM64 container ran under emulation on the amd64 host; this is functional evidence, not native Graviton performance evidence. Both containers were stopped after verification. No image has been published to a registry yet.
+**Current source version: 0.4.0.** PostgreSQL 17.7 persistence, migrations, row-locked lifecycle updates, independent-store sharing, concurrent conflict handling and logical backup/restore were verified locally on 2026-12-22. See [Phase 1 durable PostgreSQL evidence](../docs/durable-postgresql.md). The source is verified locally; an application 0.4.0 container has not yet been rebuilt or published to ECR, and PostgreSQL is not yet verified on Amazon RDS. The earlier real EKS verification used image v0.3.0-arm64 (`atlas` release) on 2026-12-22 and was destroyed afterward.
 
-Services and incidents are held in process memory. Restarting the service loses all records, and multiple replicas do not share state. Durable shared storage is required before relying on multiple replicas or retaining data across deployments.
+The service is covered by Python unit, HTTP and live PostgreSQL integration tests using standard-library unittest and FastAPI TestClient: **27 passed** in the latest local run. Compilation and real Linux amd64 and ARM64 Docker builds of the earlier 0.3.0 code also passed; running containers were verified as non-root UID 10001 and smoke-tested under emulation for ARM64. The 0.3.0 ARM64 image was published to private ECR and verified on EKS. That local-container performance evidence is functional, not native Graviton speed evidence.
+
+**Storage modes:** default ${ATLAS_STORE_BACKEND=memory} keeps data in process memory; restarting loses records and replicas do not share it. Set ${ATLAS_STORE_BACKEND=postgres} with an explicit ${DATABASE_URL} to use shared durable PostgreSQL. PostgreSQL mode requires a reachable database before startup completes. Keep one replica until multi-replica operation has been load-tested.
 
 ## Domain model
 
@@ -149,7 +151,10 @@ On SIGINT or SIGTERM, Uvicorn's graceful shutdown waits up to SHUTDOWN_TIMEOUT. 
 |---|---|---|
 | PORT | 8080 | TCP port to listen on |
 | SHUTDOWN_TIMEOUT | 10s | Positive duration no greater than 60s, using seconds such as 5s or 10s |
-| ATLAS_VERSION | package version 0.3.0 | Version reported by service info and atlas_build_info. The Dockerfile maps build argument VERSION to this variable |
+| ATLAS_VERSION | package version 0.4.0 | Version reported by service info and atlas_build_info. The Dockerfile maps build argument VERSION to this variable |
+| ATLAS_STORE_BACKEND | memory | Storage backend: memory or postgres |
+| DATABASE_URL | empty | Required when backend is postgres; libpq DSN. Supply through a secret, never commit it; hidden from config repr and application logs |
+| DB_CONNECT_TIMEOUT | 5 | Integer seconds from 1 to 30 for database connection attempts |
 
 ## Run locally
 
@@ -161,7 +166,8 @@ python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 python -m compileall -q atlas_incident tests
 $env:PORT = "8080"
-$env:ATLAS_VERSION = "v0.3.0-local"
+$env:ATLAS_VERSION = "v0.4.0-local"
+$env:ATLAS_STORE_BACKEND = "memory"
 python -m atlas_incident
 ~~~
 

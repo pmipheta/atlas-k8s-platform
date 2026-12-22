@@ -47,6 +47,17 @@ spec:
               value: {{ .Values.containerPort | quote }}
             - name: ATLAS_VERSION
               value: {{ .Chart.AppVersion | quote }}
+            - name: ATLAS_STORE_BACKEND
+              value: {{ .Values.store.backend | quote }}
+            {{- if eq .Values.store.backend "postgres" }}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.store.existingSecret | quote }}
+                  key: {{ .Values.store.databaseUrlKey | quote }}
+            {{- end }}
+            - name: DB_CONNECT_TIMEOUT
+              value: "5"
           startupProbe:
             httpGet:
               path: /healthz

@@ -35,6 +35,7 @@ from .metrics import Metrics
 from .store import (
     AlreadyExistsError,
     IncidentResolvedError,
+    IncidentStore,
     InvalidTransitionError,
     MemoryStore,
     NotFoundError,
@@ -218,7 +219,7 @@ async def _decode_json(request: Request, model: type[BaseModel]) -> Any:
 def create_app(
     *,
     version: str | None = None,
-    store: MemoryStore | None = None,
+    store: IncidentStore | None = None,
     metrics: Metrics | None = None,
     now: Any = None,
     id_generator: Any = None,

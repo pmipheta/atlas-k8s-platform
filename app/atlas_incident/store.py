@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from typing import Protocol
 
 from .domain import (
     Incident,
@@ -32,6 +33,26 @@ class IncidentResolvedError(StoreError):
 
 class InvalidTransitionError(StoreError):
     pass
+
+
+class IncidentStore(Protocol):
+    """Storage contract shared by in-memory tests and durable PostgreSQL deployments."""
+
+    def ping(self) -> None: ...
+
+    def create_service(self, service: Service) -> None: ...
+
+    def get_service(self, service_id: str) -> Service: ...
+
+    def list_services(self) -> list[Service]: ...
+
+    def create_incident(self, record: Incident) -> None: ...
+
+    def get_incident(self, incident_id: str) -> Incident: ...
+
+    def list_incidents(self) -> list[Incident]: ...
+
+    def add_incident_update(self, incident_id: str, update: IncidentUpdate) -> Incident: ...
 
 
 class MemoryStore:
