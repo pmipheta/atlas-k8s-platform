@@ -1,4 +1,4 @@
-# Phase 2 — AWS workload security verification (cleanup pending)
+# Phase 2 — AWS workload security verification
 
 Timed verification · 2026-12-23 +07 · Sydney ap-southeast-2
 
@@ -15,10 +15,12 @@ Timed verification · 2026-12-23 +07 · Sydney ap-southeast-2
 - NetworkPolicies live: Pod Identity Agent link-local reachable; DNS resolves; public TCP443 to test address timed out; same-namespace temporary probe to Atlas Service returned SERVICE_TCP_ALLOWED; cross-namespace default probe returned SERVICE_TCP_BLOCKED TimeoutError. Temporary probes deleted/ignored cleanup.
 - Kyverno v1.20.0 chart3.10.0 installed minimal admission-only controller (replicas1, background/cleanup/reports disabled). All four CEL ValidatingPolicy readiness columns showed true. Live API server accepted compliant hardened atlas-good Pod and accepted out-of-scope namespace Pod; unsafe Pods were rejected. Captured webhook error: admission webhook vpol.validate.kyverno.svc-fail denied request: Policy atlas-pod-hardening failed with non-root/read-only/capability requirement. Offline Kyverno CLI test matrix already proved each of four policies independently, 28/28 expected outcomes.
 
-## Cleanup status — NOT fully verified
+## Cleanup completed and independently verified
 
-Kyverno and Atlas Helm releases were uninstalled successfully. Targeted Terraform destroy began for 27 added resources (24 primary +3 endpoint). Observed destruction complete for RDS instance, RDS snapshots earlier, Secrets Manager VPC endpoint, endpoint SG/rule, RDS subnet/SG/parameter resources. Terraform then waited on EKS node-group deletion and hit ExpiredToken at 00:22:53. Cleanup is NOT complete or verified. No claim should be made that EKS resources stopped billing until live inventory confirms. Remaining task: user refresh aws login, inspect live EKS/nodegroups/EC2/NAT/EIP/IAM and reconcile/rerun targeted destroy safely, verify Billing, then record final cleanup. Goal remains active/blocked on login.
+Kyverno and Atlas Helm releases were uninstalled successfully. First targeted Terraform destroy removed RDS, snapshots, private Secrets Manager endpoint/security group and supporting resources, then hit ExpiredToken while polling EKS node-group deletion. After user refreshed login, live checks showed node group [] and no project EC2 instances. Resumed targeted destroy refreshed state and exited 0 at 00:30:17: **23 resources destroyed**, including EKS cluster, remaining IAM attachments/roles, NAT, EIP and other pending resources.
 
-## Commands/source to commit
+During resumed cleanup the assistant target filter accidentally included free subnet resources. State audit showed six subnets and six route-table associations removed as collateral; Terraform retained VPC, internet gateway, two route tables, public route and ECR. The assistant disclosed this immediately and ran a targeted apply for exactly those 12 free resources only. Result: **12 added, 0 changed, 0 destroyed** at 00:30:55; no paid resources recreated. Terraform managed count returned to **19** (17 free network + ECR repo/lifecycle policy).
 
-Chart values updated (memory256Mi, private HTTPS egress CIDRs); templates/networkpolicies and security.tf endpoint committed with evidence. Never include kubeconfigs, ECR token files or DSNs.
+Independent live inventory at 00:31 +07 verified: EKS clusters [], RDS instances [], RDS snapshots [], project-tagged EC2 instances 0, EBS volumes [], non-deleted NAT gateways [], allocated EIPs [], non-deleted VPC endpoints [], VPC security groups only default, project IAM roles 0, ECR tagged images 3 (v0.3.0, v0.4.0, v0.5.0 ARM64). No paid compute, database, endpoint or snapshot was left running.
+
+Final corrections committed: runtime memory defaults **requests128Mi / limits256Mi** for boto3; private HTTPS egress to private-subnet CIDRs; Terraform private Secrets Manager endpoint; tests/evidence. **Billing screenshot after Phase 2 is still pending**; prior Phase 1 cleanup display was US$119.58 credits and US$0.00 due. Interface endpoint/second EKS/RDS session may have consumed credits; actual current balance must come from fresh Billing, not assumption. Database admin remains RDS master rather than separate restricted runtime role; report as limitation. Later phases (Argo CD, observability, autoscaling, resilience, ingress/frontend) are separate.
