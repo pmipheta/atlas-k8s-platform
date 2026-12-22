@@ -35,7 +35,7 @@ security.tf adds:
 - aws_eks_pod_identity_association for namespace atlas and ServiceAccount atlas-atlas-incident-api
 - Outputs for role and association ARNs
 
-terraform fmt/validate passed statically. No plan against a fresh live state has been produced for Phase 2 yet; existing EKS/RDS paid resources are destroyed.
+terraform fmt/validate passed statically. Read-only live plan on 2026-12-22 at 23:22 +07: **24 to add, 0 to change, 0 to destroy** — the previous 19 EKS/RDS resources plus five Phase 2 resources: aws_eks_addon.vpc_cni with enableNetworkPolicy=true, aws_eks_addon.pod_identity_agent, aws_iam_role.atlas_app_secret trusted by pods.eks.amazonaws.com with AssumeRole/TagSession, aws_iam_role_policy.atlas_app_secret allowing secretsmanager:GetSecretValue only on the RDS managed secret ARN, and aws_eks_pod_identity_association.atlas_app for namespace atlas / ServiceAccount atlas-atlas-incident-api. Plan exit 0; nothing applied. No v0.5.0 image is in ECR yet, so rollout has not started.
 
 ### Admission policies — implemented and offline-tested with Kyverno v1.20.0
 
