@@ -110,6 +110,7 @@ securityContext:
   readOnlyRootFilesystem: true
   runAsNonRoot: true
   runAsUser: 10001
+  privileged: false
   capabilities:
     drop:
       - ALL
