@@ -52,6 +52,14 @@ The official Kyverno CLI v1.20.0 Windows archive was downloaded into ignored too
 
 Test matrix: compliant Pod passes all four policies. A deliberately privileged/root/read-write Pod fails hardening only. Missing memory limit fails resource controls only. nginx:latest fails registry policy. Correct ECR repo with :latest fails registry policy. Host network/PID/IPC/hostPath/hostPort fails no-host-access only. An unsafe Pod in another namespace passes (outside policy scope). These are offline policy-engine evaluations; Kyverno controller installation and live API-server admission rejection still require AWS verification.
 
+## Planned AWS verification session (not approved or started)
+
+- Cost basis remains the Phase 1 shape: about US$0.21/hour for EKS/workers/NAT/EBS plus about US$0.029/hour for RDS/20GiB gp3, roughly **US$0.24/hour**, before usage/tax. Kyverno and Pod Identity Agent consume CPU/memory on existing workers; no larger node type or additional managed AWS service is planned for this minimal validation.
+- Current official Kyverno Helm chart is **kyverno/kyverno 3.10.0 / app v1.20.0**. A local helm template render using only admissionController.replicas=1, backgroundController.enabled=false, cleanupController.enabled=false, reportsController.enabled=false produced one admission-controller Deployment; chart defaults for that container include requests 10m CPU / 64Mi and limits 100m / 256Mi. Chart hooks for migration/cleanup also appear in rendered manifests and must be reviewed in plan. This footprint was NOT load-tested.
+- Draft install form to review before use: helm upgrade --install kyverno kyverno/kyverno --namespace kyverno --create-namespace --set admissionController.replicas=1 --set backgroundController.enabled=false --set cleanupController.enabled=false --set reportsController.enabled=false. Then apply security/kyverno/policies.yaml, wait for Kyverno webhook/CRDs ready, test compliant Atlas Pod and rejected unsafe Pods, and uninstall/delete namespace during cleanup.
+- Application image must be rebuilt as v0.5.0-arm64 with boto3 before the paid session. Pod Identity requires the add-on and role/association; NetworkPolicy requires CNI enforcement enabled. Risk: VPC CNI add-on migration with OVERWRITE may affect running pods; expect a fresh plan and possibly controlled rollout. RDS secret credential is still master account; least-privilege DB runtime role is a known gap rather than a claimed control.
+- Need fresh explicit user approval for timed paid session; no Phase 2 AWS resources have been created.
+
 ## Known gaps and next steps
 
 1. **Database least privilege is not yet complete.** Pod Identity removes the manually copied Kubernetes database Secret, but the RDS-managed master credential still belongs to atlas_admin. A separate runtime role restricted to needed SELECT/INSERT/UPDATE and sequence privileges, with migration/admin separated, remains required before calling database access least privilege.
