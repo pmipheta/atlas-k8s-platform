@@ -1,0 +1,62 @@
+# Template: substitute GitOps deployment values only, then commit the rendered manifest.
+# Required substitutions:
+# @@REVISION@@                  Git commit SHA or main branch to deploy (pin an immutable SHA for evidence)
+# @@RDS_SECRET_ARN@@            RDS-managed Secrets Manager ARN, not a password
+# @@RDS_HOST@@                  Private RDS hostname
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: atlas
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: atlas-platform
+  source:
+    repoURL: https://github.com/pmipheta/atlas-k8s-platform.git
+    targetRevision: @@REVISION@@
+    path: charts/atlas-incident-api
+    helm:
+      releaseName: atlas
+      valuesObject:
+        image:
+          repository: 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api
+          tag: v0.5.0-arm64
+          pullPolicy: IfNotPresent
+        replicaCount: 1
+        store:
+          backend: postgres
+          databaseSecretArn: @@RDS_SECRET_ARN@@
+          databaseHost: @@RDS_HOST@@
+          databaseName: atlas
+          databasePort: 5432
+          databaseSslMode: require
+          awsRegion: ap-southeast-2
+        networkPolicies:
+          enabled: true
+          allowAwsApiEgress: true
+          allowPodIdentityAgentEgress: true
+          allowDatabaseEgress: true
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 250m
+            memory: 256Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: atlas
+  revisionHistoryLimit: 10
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
