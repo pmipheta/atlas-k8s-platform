@@ -68,3 +68,39 @@ resource "aws_eks_addon" "pod_identity_agent" {
 
   depends_on = [aws_eks_node_group.general]
 }
+
+# Private Secrets Manager endpoint: keeps AWS SDK secret retrieval off the public internet.
+resource "aws_security_group" "secretsmanager_endpoint" {
+  name        = "atlas-learning-secretsmanager-endpoint"
+  description = "Private Secrets Manager endpoint access from Atlas EKS only"
+  vpc_id      = aws_vpc.this.id
+  egress      = []
+
+  tags = {
+    Name = "atlas-learning-secretsmanager-endpoint"
+  }
+}
+
+resource "aws_vpc_security_group_ingress_rule" "secretsmanager_from_eks" {
+  security_group_id            = aws_security_group.secretsmanager_endpoint.id
+  referenced_security_group_id = aws_eks_cluster.this.vpc_config[0].cluster_security_group_id
+  ip_protocol                  = "tcp"
+  from_port                    = 443
+  to_port                      = 443
+  description                  = "Atlas EKS workloads to Secrets Manager endpoint TLS"
+}
+
+resource "aws_vpc_endpoint" "secretsmanager" {
+  vpc_id              = aws_vpc.this.id
+  service_name        = "com.amazonaws.ap-southeast-2.secretsmanager"
+  vpc_endpoint_type   = "Interface"
+  subnet_ids          = [aws_subnet.private[0].id, aws_subnet.private[1].id]
+  security_group_ids  = [aws_security_group.secretsmanager_endpoint.id]
+  private_dns_enabled = true
+
+  tags = {
+    Name = "atlas-learning-secretsmanager"
+  }
+
+  depends_on = [aws_vpc_security_group_ingress_rule.secretsmanager_from_eks]
+}

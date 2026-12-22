@@ -56,6 +56,13 @@ networkPolicies:
   enabled: true
   allowDnsEgress: true
   allowPodIdentityAgentEgress: true
+  # Secrets Manager private interface endpoint ENIs live in the private subnets.
+  allowAwsApiEgress: true
+  awsApiEgressPort: 443
+  awsApiEgressCidrs:
+    - 10.42.16.0/20
+    - 10.42.32.0/20
+    - 10.42.48.0/20
   allowDatabaseEgress: true
   databasePort: 5432
   databaseEgressCidrs:
@@ -67,10 +74,10 @@ networkPolicies:
 resources:
   requests:
     cpu: 50m
-    memory: 64Mi
+    memory: 128Mi
   limits:
     cpu: 250m
-    memory: 128Mi
+    memory: 256Mi
 
 probes:
   startup:

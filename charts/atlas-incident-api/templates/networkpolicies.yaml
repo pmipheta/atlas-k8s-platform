@@ -28,6 +28,17 @@ spec:
   policyTypes:
     - Egress
   egress:
+    {{- if and (eq .Values.store.backend "postgres") .Values.store.databaseSecretArn .Values.networkPolicies.allowAwsApiEgress }}
+    {{- range .Values.networkPolicies.awsApiEgressCidrs }}
+    # Private Secrets Manager interface endpoint, HTTPS only in private subnets.
+    - to:
+        - ipBlock:
+            cidr: {{ . | quote }}
+      ports:
+        - protocol: TCP
+          port: {{ $.Values.networkPolicies.awsApiEgressPort }}
+    {{- end }}
+    {{- end }}
     {{- if and (eq .Values.store.backend "postgres") .Values.networkPolicies.allowDatabaseEgress }}
     {{- range .Values.networkPolicies.databaseEgressCidrs }}
     - to:
