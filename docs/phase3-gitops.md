@@ -1,6 +1,6 @@
 # Phase 3 — Argo CD GitOps (in progress)
 
-Status: **Argo CD GitOps verified live and all paid resources cleaned up on 2026-12-23.** Synced/Healthy deployment, live Kyverno-compatible chart fix, automatic drift repair, genuine Git-driven rollout at replicaCount2 and Git revert rollback to1 were observed. See [Phase 3 AWS verification and cleanup](phase3-aws-verification.md). No AWS resources are currently running. Post-Phase-3 Billing screenshot remains awaited.
+Status: **Argo CD GitOps verified live and all paid resources cleaned up on 2026-12-23.** Synced/Healthy deployment, live Kyverno-compatible chart fix, automatic drift repair, genuine Git-driven rollout at replicaCount2 and Git revert rollback to1 were observed. See [Phase 3 AWS verification and cleanup](phase3-aws-verification.md). No AWS resources are currently running. Post-Phase-3 Billing screenshot recorded: Free Plan, US$0.00 due, US$139.58 credits remaining, 177 days remaining; project month-to-date shown as “—”. Display unchanged from before the session; no itemized credit consumption inferred.
 
 ## GitOps model
 

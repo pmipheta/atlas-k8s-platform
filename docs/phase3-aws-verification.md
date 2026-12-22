@@ -1,6 +1,6 @@
 # Phase 3 — Argo CD GitOps verified live and cleaned up
 
-Verified 2026-12-23 01:15–02:13 +07 in ap-southeast-2 under the learner-approved timed session. Fresh post-Phase-3 Billing screenshot is pending; the last screenshot before this session was Free Plan, US$0.00 due, 177 days remaining, US$139.58 credits remaining.
+Verified 2026-12-23 01:15–02:13 +07 in ap-southeast-2 under the learner-approved timed session. **Post-Phase-3 Billing screenshot recorded.** Learner supplied screenshot after cleanup: Free Plan, **US$0.00 amount due**, **177 days remaining (Jun 16, 2027)**, **US$139.58 credits remaining**. Cost by project shows atlas-k8s-project with month-to-date “—” and month-end forecast “—”, accompanied by “All usage is covered by your AWS Free Tier credits.” The displayed balance is unchanged from the pre-Phase-3 screenshot. This is the observed Billing display only; it does not establish a zero dollar cost or itemized credit consumption.
 
 ## Local and Git artifacts
 
