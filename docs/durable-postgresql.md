@@ -4,7 +4,7 @@ Local engineering evidence · 2026-12-22
 
 ## Scope and status
 
-Atlas Incident API now supports a PostgreSQL persistence backend for shared, durable data. This phase was designed and verified **locally without creating any AWS resource**. It is not yet deployed to Amazon RDS or verified on AWS EKS. The cleaned-up EKS environment and its earlier application v0.3.0 / chart 0.1.0 verification remain unchanged in [the EKS deployment record](eks-verification.md).
+Atlas Incident API now supports a PostgreSQL persistence backend for shared, durable data. Verification happened in two stages: (1) this local engineering record, including real portable PostgreSQL tests and logical backup/restore without AWS resources; then (2) an approved timed AWS session on EKS and RDS with TLS, Pod replacement, multi-replica sharing, RDS snapshot restoration to a separate instance, and verified cleanup. See [Phase 1 AWS verification](phase1-aws-verification.md). This page preserves the local design and evidence; the cleaned-up earlier application v0.3.0 / chart 0.1.0 EKS record remains in [the EKS deployment record](eks-verification.md).
 
 | Component | Local Phase 1 state |
 |---|---|
@@ -14,7 +14,7 @@ Atlas Incident API now supports a PostgreSQL persistence backend for shared, dur
 | Automated tests | **28 passed, zero skipped**: 21 unit/config/memory/HTTP + 7 live PostgreSQL integration tests |
 | Logical backup/restore | **Verified locally** by applying a custom-format dump to a separate fresh cluster after the original server stopped |
 | Container image | Not rebuilt or pushed for 0.4.0 yet; existing ECR image remains verified v0.3.0-arm64 |
-| Amazon RDS | **Not provisioned or tested yet**; next requires current price/eligibility plan and timed approval |
+| Amazon RDS | **Verified on AWS then retired:** PostgreSQL 17.7 db.t4g.micro private TLS, persistence, Pod replacement, multi-replica sharing and snapshot restore to a separate instance; paid resources deleted. See [Phase 1 AWS evidence](phase1-aws-verification.md) |
 
 ## Storage design
 
@@ -153,7 +153,7 @@ The first harness attempt used `DROP DATABASE … WITH (FORCE)` on the same serv
 ## Next steps (not claimed complete)
 
 1. RDS research complete: PostgreSQL 17.7 orderable; official Sydney db.t4g.micro Single-AZ US$0.025/hour and gp3 US$0.138/GB-month. Free Plan eligibility for RDS still must be tested only in an approved session.
-2. RDS Terraform now validated and merely planned: 19 additions (14 returning EKS resources +5 RDS resources), zero changes/destructions. Added resources are private subnet group, dedicated RDS security group with no egress and TCP5432 ingress only from EKS cluster SG, postgres17 TLS-required parameter group, and db.t4g.micro RDS with 20GiB gp3, seven-day backups, RDS-managed master password, no final snapshot for timed disposal. No RDS resource has been created yet.
+2. RDS Terraform now validated and merely planned: 19 additions (14 returning EKS resources +5 RDS resources), zero changes/destructions. Added resources are private subnet group, dedicated RDS security group with no egress and TCP5432 ingress only from EKS cluster SG, postgres17 TLS-required parameter group, and db.t4g.micro RDS with 20GiB gp3, one-day backups (Free Plan limit), RDS-managed master password, no final snapshot for timed disposal. No RDS resource has been created yet.
 3. Build/push app 0.4.0 images, deploy via Helm with Secret-provided URL, verify readiness and data across Pod replacement.
 4. Verify RDS backup/snapshot restore into a separate instance on a timed session.
 5. Destroy paid resources, verify live cleanup and record Billing + evidence in Git.

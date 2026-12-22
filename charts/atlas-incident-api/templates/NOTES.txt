@@ -10,4 +10,8 @@ Then open another terminal and run:
   curl http://localhost:{{ .Values.service.port }}/healthz
   curl http://localhost:{{ .Values.service.port }}/metrics
 
-The API uses in-memory storage. Restarting the pod clears all services and incidents.
+{{- if eq .Values.store.backend "postgres" }}
+This release uses the PostgreSQL backend through the existing Secret {{ .Values.store.existingSecret }}. Replacing application Pods does not erase database records. Durability depends on the database service, its backups and tested restores.
+{{- else }}
+This release uses in-memory storage. Restarting the Pod clears all services and incidents.
+{{- end }}

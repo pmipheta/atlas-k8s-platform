@@ -110,12 +110,12 @@ variable "rds_allocated_storage_gib" {
 }
 
 variable "rds_backup_retention_days" {
-  description = "Automated backup retention window for restore exercises (1-35 days)."
+  description = "Automated backup retention window for restore exercises. This Free Plan account allows at most 1 day."
   type        = number
-  default     = 7
+  default     = 1
   validation {
-    condition     = var.rds_backup_retention_days >= 1 && var.rds_backup_retention_days <= 35
-    error_message = "Backup retention must be between 1 and 35 days."
+    condition     = var.rds_backup_retention_days == 1
+    error_message = "This account is on the Free Plan, which allows RDS automated backup retention of at most 1 day. Change this guardrail only after an approved plan change."
   }
 }
 

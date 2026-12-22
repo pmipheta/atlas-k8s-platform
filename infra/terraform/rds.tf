@@ -82,9 +82,10 @@ resource "aws_db_instance" "atlas" {
   vpc_security_group_ids = [aws_security_group.rds.id]
   parameter_group_name   = aws_db_parameter_group.atlas.name
 
-  # Timed learning environment: automated backups support snapshot restore
-  # evidence, while final snapshots are skipped so cleanup leaves no billable
-  # snapshot. A production policy would use a final snapshot and retention.
+  # AWS Free Plan restricts this account to at most 1 day automated retention.
+  # Timed learning environment: create a manual snapshot for the restore
+  # exercise; final snapshots are skipped so cleanup leaves no billable
+  # snapshot. A production policy would use longer retention and final backup.
   backup_retention_period = var.rds_backup_retention_days
   backup_window           = "15:00-15:30"
   maintenance_window      = "sun:16:00-sun:16:30"
