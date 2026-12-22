@@ -138,3 +138,16 @@ variable "rds_master_username" {
     error_message = "Master username must be 3-32 lowercase letters, digits, or underscores and start with a letter."
   }
 }
+
+
+variable "atlas_app_namespace" {
+  description = "Namespace of the Atlas Incident API ServiceAccount used by the Pod Identity association."
+  type        = string
+  default     = "atlas"
+}
+
+variable "atlas_app_service_account" {
+  description = "Kubernetes ServiceAccount name for release atlas with chart atlas-incident-api. Must match Helm serviceAccountName."
+  type        = string
+  default     = "atlas-atlas-incident-api"
+}

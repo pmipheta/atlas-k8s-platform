@@ -19,6 +19,14 @@ Common naming and label helpers used by chart templates.
 {{- end }}
 {{- end }}
 
+{{- define "atlas-incident-api.serviceAccountName" -}}
+{{- if .Values.serviceAccount.create }}
+{{- default (include "atlas-incident-api.fullname" .) .Values.serviceAccount.name }}
+{{- else }}
+{{- default "default" .Values.serviceAccount.name }}
+{{- end }}
+{{- end }}
+
 {{- define "atlas-incident-api.chart" -}}
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
 {{- end }}

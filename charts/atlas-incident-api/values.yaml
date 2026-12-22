@@ -7,8 +7,8 @@ image:
   # Local development uses the locally built image name. Replace repository
   # with the ECR repository URI when publishing to AWS later.
   repository: atlas-api
-  # When empty, the chart uses .Chart.AppVersion (currently 0.4.0). Local
-  # images use explicit tags such as v0.4.0-local or v0.4.0-local-arm64.
+  # When empty, the chart uses .Chart.AppVersion (currently 0.5.0). Local
+  # images use explicit tags such as v0.5.0-local or v0.5.0-local-arm64.
   tag: ""
   pullPolicy: IfNotPresent
 
@@ -29,8 +29,40 @@ service:
 # its name. Never place the DATABASE_URL value in this values file or Git.
 store:
   backend: memory
+  # Legacy/local mode: DATABASE_URL from an existing Kubernetes Secret.
   existingSecret: ""
   databaseUrlKey: DATABASE_URL
+  # Phase 2 Pod Identity mode: read username/password from this exact ARN.
+  # Mutually exclusive with existingSecret. The app uses the workload AWS SDK
+  # credential chain (EKS Pod Identity agent) and never stores the password.
+  databaseSecretArn: ""
+  databaseHost: ""
+  databaseName: atlas
+  databasePort: 5432
+  databaseSslMode: require
+  awsRegion: ap-southeast-2
+
+# Dedicated identity for EKS Pod Identity. The IAM role association is created
+# separately by Terraform for namespace + serviceAccountName.
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+  automountServiceAccountToken: false
+
+# Default-deny NetworkPolicies for the application Pods. The EKS VPC CNI must
+# have network-policy enforcement enabled (Phase 2 Terraform controls this).
+networkPolicies:
+  enabled: true
+  allowDnsEgress: true
+  allowPodIdentityAgentEgress: true
+  allowDatabaseEgress: true
+  databasePort: 5432
+  databaseEgressCidrs:
+    - 10.42.16.0/20
+    - 10.42.32.0/20
+    - 10.42.48.0/20
+  allowSameNamespaceIngress: true
 
 resources:
   requests:

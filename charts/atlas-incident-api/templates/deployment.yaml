@@ -1,3 +1,9 @@
+{{- if and (eq .Values.store.backend "postgres") (not .Values.store.existingSecret) (not .Values.store.databaseSecretArn) }}
+{{- fail "PostgreSQL mode requires either store.existingSecret (legacy/local) or store.databaseSecretArn (Pod Identity)" }}
+{{- end }}
+{{- if and .Values.store.existingSecret .Values.store.databaseSecretArn }}
+{{- fail "store.existingSecret and store.databaseSecretArn are mutually exclusive" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -24,7 +30,8 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
     spec:
-      automountServiceAccountToken: false
+      serviceAccountName: {{ include "atlas-incident-api.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -50,11 +57,26 @@ spec:
             - name: ATLAS_STORE_BACKEND
               value: {{ .Values.store.backend | quote }}
             {{- if eq .Values.store.backend "postgres" }}
+            {{- if .Values.store.databaseSecretArn }}
+            - name: DATABASE_SECRET_ARN
+              value: {{ .Values.store.databaseSecretArn | quote }}
+            - name: DB_HOST
+              value: {{ .Values.store.databaseHost | quote }}
+            - name: DB_PORT
+              value: {{ .Values.store.databasePort | quote }}
+            - name: DB_NAME
+              value: {{ .Values.store.databaseName | quote }}
+            - name: DB_SSLMODE
+              value: {{ .Values.store.databaseSslMode | quote }}
+            - name: AWS_REGION
+              value: {{ .Values.store.awsRegion | quote }}
+            {{- else }}
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.store.existingSecret | quote }}
                   key: {{ .Values.store.databaseUrlKey | quote }}
+            {{- end }}
             {{- end }}
             - name: DB_CONNECT_TIMEOUT
               value: "5"

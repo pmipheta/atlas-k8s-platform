@@ -144,3 +144,15 @@ output "rds_master_user_secret_arn" {
   description = "ARN of the RDS-managed Secrets Manager secret holding master credentials and connection details. Not the password itself."
   value       = aws_db_instance.atlas.master_user_secret[0].secret_arn
 }
+
+
+# Phase 2 workload identity outputs. Never includes credentials.
+output "atlas_app_secret_role_arn" {
+  description = "IAM role assumed via EKS Pod Identity by the Atlas application ServiceAccount."
+  value       = aws_iam_role.atlas_app_secret.arn
+}
+
+output "atlas_app_pod_identity_association_arn" {
+  description = "EKS Pod Identity association for atlas/atlas-atlas-incident-api."
+  value       = aws_eks_pod_identity_association.atlas_app.association_arn
+}

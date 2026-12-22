@@ -66,6 +66,29 @@
         "databaseUrlKey": {
           "type": "string",
           "minLength": 1
+        },
+        "databaseSecretArn": {
+          "type": "string"
+        },
+        "databaseHost": {
+          "type": "string"
+        },
+        "databaseName": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$"
+        },
+        "databasePort": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "databaseSslMode": {
+          "type": "string",
+          "enum": ["require", "verify-ca", "verify-full"]
+        },
+        "awsRegion": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }
@@ -89,15 +112,23 @@
       "then": {
         "properties": {
           "store": {
-            "required": [
-              "existingSecret"
-            ],
-            "properties": {
-              "existingSecret": {
-                "type": "string",
-                "minLength": 1
+            "anyOf": [
+              {
+                "required": ["existingSecret", "databaseSecretArn"],
+                "properties": {
+                  "existingSecret": {"type": "string", "minLength": 1},
+                  "databaseSecretArn": {"type": "string", "maxLength": 0}
+                }
+              },
+              {
+                "required": ["databaseSecretArn", "existingSecret"],
+                "properties": {
+                  "existingSecret": {"type": "string", "maxLength": 0},
+                  "databaseSecretArn": {"type": "string", "minLength": 1},
+                  "databaseHost": {"type": "string", "minLength": 1}
+                }
               }
-            }
+            ]
           }
         }
       }
