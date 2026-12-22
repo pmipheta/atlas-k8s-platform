@@ -1,0 +1,62 @@
+# Template: substitute GitOps deployment values only, then commit the rendered manifest.
+# Required substitutions:
+# main                  Git commit SHA or main branch to deploy (pin an immutable SHA for evidence)
+# arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:rds!db-46999fa2-79c8-45c8-b207-862f9d2a237b-krQKj0            RDS-managed Secrets Manager ARN, not a password
+# atlas-learning-postgres.ch4uqymacveh.ap-southeast-2.rds.amazonaws.com                  Private RDS hostname
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: atlas
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: atlas-platform
+  source:
+    repoURL: https://github.com/pmipheta/atlas-k8s-platform.git
+    targetRevision: main
+    path: charts/atlas-incident-api
+    helm:
+      releaseName: atlas
+      valuesObject:
+        image:
+          repository: 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api
+          tag: v0.5.0-arm64
+          pullPolicy: IfNotPresent
+        replicaCount: 1
+        store:
+          backend: postgres
+          databaseSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:rds!db-46999fa2-79c8-45c8-b207-862f9d2a237b-krQKj0
+          databaseHost: atlas-learning-postgres.ch4uqymacveh.ap-southeast-2.rds.amazonaws.com
+          databaseName: atlas
+          databasePort: 5432
+          databaseSslMode: require
+          awsRegion: ap-southeast-2
+        networkPolicies:
+          enabled: true
+          allowAwsApiEgress: true
+          allowPodIdentityAgentEgress: true
+          allowDatabaseEgress: true
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 250m
+            memory: 256Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: atlas
+  revisionHistoryLimit: 10
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
