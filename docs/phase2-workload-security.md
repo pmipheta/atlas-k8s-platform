@@ -37,10 +37,25 @@ security.tf adds:
 
 terraform fmt/validate passed statically. No plan against a fresh live state has been produced for Phase 2 yet; existing EKS/RDS paid resources are destroyed.
 
+### Admission policies — implemented and offline-tested with Kyverno v1.20.0
+
+security/kyverno/policies.yaml contains four CEL ValidatingPolicy resources (policies.kyverno.io/v1), scoped by expression to namespace atlas:
+
+- atlas-pod-hardening: pod runAsNonRoot=true; every container/initContainer must set readOnlyRootFilesystem, runAsNonRoot, allowPrivilegeEscalation=false, privileged=false, drop ALL capability.
+- atlas-resource-controls: every container/initContainer must declare non-empty CPU and memory requests and limits.
+- atlas-approved-registry: only project ECR atlas-api images with explicit non-latest tag; applies to containers and initContainers.
+- atlas-no-host-access: deny hostNetwork, hostPID, hostIPC, hostPath volumes, and hostPort.
+
+Older pattern-style ClusterPolicy was initially attempted but Kyverno v1.20 CLI loaded zero rules; policies were migrated to current CEL ValidatingPolicy format rather than claiming old syntax worked.
+
+The official Kyverno CLI v1.20.0 Windows archive was downloaded into ignored tools; its SHA-256 matched GitHub's published asset digest. security/kyverno/tests/kyverno-test.yaml uses apiVersion cli.kyverno.io/v1alpha1, kind Test. Command: kyverno test security/kyverno/tests. Observed: **28 tests passed, 0 failed**, exit 0.
+
+Test matrix: compliant Pod passes all four policies. A deliberately privileged/root/read-write Pod fails hardening only. Missing memory limit fails resource controls only. nginx:latest fails registry policy. Correct ECR repo with :latest fails registry policy. Host network/PID/IPC/hostPath/hostPort fails no-host-access only. An unsafe Pod in another namespace passes (outside policy scope). These are offline policy-engine evaluations; Kyverno controller installation and live API-server admission rejection still require AWS verification.
+
 ## Known gaps and next steps
 
 1. **Database least privilege is not yet complete.** Pod Identity removes the manually copied Kubernetes database Secret, but the RDS-managed master credential still belongs to atlas_admin. A separate runtime role restricted to needed SELECT/INSERT/UPDATE and sequence privileges, with migration/admin separated, remains required before calling database access least privilege.
-2. Add and validate admission policies (e.g. Kyverno) rejecting privileged/host-access Pods, missing non-root/read-only-root settings, unpinned/unapproved registries, or missing resources. Not implemented yet.
+2. Admission policies are implemented and passed 28/28 offline Kyverno expectations. Still install a supported Kyverno controller in a timed cluster, apply policies and verify live admission rejection of unsafe Pods.
 3. Load the boto3 runtime image and exercise Pod Identity against AWS Secrets Manager. Deliberately test access to an unauthorized secret ARN is denied.
 4. Test NetworkPolicy enforcement live: DNS/RDS/agent allowed; unrelated egress and cross-namespace ingress denied. CNI add-on migration with OVERWRITE must be reviewed in a fresh plan.
 5. Validate upgraded chart/app on EKS with a new timed estimate and explicit approval; then destroy, verify cleanup, record Billing, update docs.

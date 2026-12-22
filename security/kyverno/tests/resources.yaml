@@ -1,0 +1,188 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: atlas-good
+  namespace: atlas
+  labels:
+    app.kubernetes.io/name: atlas-incident-api
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: atlas-incident-api
+      image: 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api:v0.5.0-arm64
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        runAsNonRoot: true
+        runAsUser: 10001
+        privileged: false
+        capabilities:
+          drop: [ALL]
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 250m
+          memory: 128Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: atlas-bad-privileged-root
+  namespace: atlas
+spec:
+  securityContext:
+    runAsNonRoot: false
+  containers:
+    - name: unsafe
+      image: 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api:v0.5.0-arm64
+      securityContext:
+        runAsNonRoot: false
+        readOnlyRootFilesystem: false
+        allowPrivilegeEscalation: true
+        privileged: true
+        capabilities:
+          add: [NET_ADMIN, SYS_ADMIN]
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 250m
+          memory: 128Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: atlas-bad-missing-limits
+  namespace: atlas
+spec:
+  securityContext:
+    runAsNonRoot: true
+  containers:
+    - name: missing-limits
+      image: 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api:v0.5.0-arm64
+      securityContext:
+        runAsNonRoot: true
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        privileged: false
+        capabilities:
+          drop: [ALL]
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 250m
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: atlas-bad-registry-latest
+  namespace: atlas
+spec:
+  securityContext:
+    runAsNonRoot: true
+  containers:
+    - name: untrusted-image
+      image: docker.io/library/nginx:latest
+      securityContext:
+        runAsNonRoot: true
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        privileged: false
+        capabilities:
+          drop: [ALL]
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 250m
+          memory: 128Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: atlas-bad-host-access
+  namespace: atlas
+spec:
+  hostNetwork: true
+  hostPID: true
+  hostIPC: true
+  securityContext:
+    runAsNonRoot: true
+  volumes:
+    - name: host-etc
+      hostPath:
+        path: /etc
+  containers:
+    - name: host-port
+      image: 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api:v0.5.0-arm64
+      securityContext:
+        runAsNonRoot: true
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        privileged: false
+        capabilities:
+          drop: [ALL]
+      ports:
+        - containerPort: 8080
+          hostPort: 8080
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 250m
+          memory: 128Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: atlas-bad-ecr-latest
+  namespace: atlas
+spec:
+  securityContext:
+    runAsNonRoot: true
+  containers:
+    - name: mutable-ecr-tag
+      image: 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api:latest
+      securityContext:
+        runAsNonRoot: true
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        privileged: false
+        capabilities:
+          drop: [ALL]
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 250m
+          memory: 128Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: atlas-out-of-scope-namespace
+  namespace: other-namespace
+spec:
+  securityContext:
+    runAsNonRoot: false
+  containers:
+    - name: outside-policy-scope
+      image: nginx:latest
+      securityContext:
+        privileged: true
+      resources: {}

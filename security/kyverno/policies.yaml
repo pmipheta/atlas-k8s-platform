@@ -1,0 +1,110 @@
+# Kyverno v1.20 CEL ValidatingPolicy admission controls for the Atlas namespace.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: atlas-pod-hardening
+  annotations:
+    policies.kyverno.io/title: Atlas hardened application Pods
+    policies.kyverno.io/description: Pods in namespace atlas require non-root, read-only root filesystem, no privilege escalation, no privileged mode, and ALL capabilities dropped.
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - message: "Atlas Pods require runAsNonRoot=true; containers require runAsNonRoot, readOnlyRootFilesystem, allowPrivilegeEscalation=false, privileged=false and drop ALL capabilities."
+      expression: >-
+        object.metadata.namespace != 'atlas' ||
+        (has(object.spec.securityContext) && has(object.spec.securityContext.runAsNonRoot) && object.spec.securityContext.runAsNonRoot == true &&
+        object.spec.containers.all(c, has(c.securityContext) &&
+          has(c.securityContext.runAsNonRoot) && c.securityContext.runAsNonRoot == true &&
+          has(c.securityContext.readOnlyRootFilesystem) && c.securityContext.readOnlyRootFilesystem == true &&
+          has(c.securityContext.allowPrivilegeEscalation) && c.securityContext.allowPrivilegeEscalation == false &&
+          has(c.securityContext.privileged) && c.securityContext.privileged == false &&
+          has(c.securityContext.capabilities) && has(c.securityContext.capabilities.drop) && c.securityContext.capabilities.drop.exists(d, d == 'ALL')) &&
+        (!has(object.spec.initContainers) || object.spec.initContainers.all(c, has(c.securityContext) &&
+          has(c.securityContext.runAsNonRoot) && c.securityContext.runAsNonRoot == true &&
+          has(c.securityContext.readOnlyRootFilesystem) && c.securityContext.readOnlyRootFilesystem == true &&
+          has(c.securityContext.allowPrivilegeEscalation) && c.securityContext.allowPrivilegeEscalation == false &&
+          has(c.securityContext.privileged) && c.securityContext.privileged == false &&
+          has(c.securityContext.capabilities) && has(c.securityContext.capabilities.drop) && c.securityContext.capabilities.drop.exists(d, d == 'ALL'))))
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: atlas-resource-controls
+  annotations:
+    policies.kyverno.io/title: Atlas resource requests and limits
+    policies.kyverno.io/description: Every application container and init container must declare non-empty CPU and memory requests and limits.
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - message: "Every Atlas container and init container must declare resources.requests and resources.limits for CPU and memory."
+      expression: >-
+        object.metadata.namespace != 'atlas' ||
+        (object.spec.containers.all(c, has(c.resources) && has(c.resources.requests) && has(c.resources.limits) &&
+          has(c.resources.requests.cpu) && string(c.resources.requests.cpu) != '' && has(c.resources.requests.memory) && string(c.resources.requests.memory) != '' &&
+          has(c.resources.limits.cpu) && string(c.resources.limits.cpu) != '' && has(c.resources.limits.memory) && string(c.resources.limits.memory) != '') &&
+        (!has(object.spec.initContainers) || object.spec.initContainers.all(c, has(c.resources) && has(c.resources.requests) && has(c.resources.limits) &&
+          has(c.resources.requests.cpu) && string(c.resources.requests.cpu) != '' && has(c.resources.requests.memory) && string(c.resources.requests.memory) != '' &&
+          has(c.resources.limits.cpu) && string(c.resources.limits.cpu) != '' && has(c.resources.limits.memory) && string(c.resources.limits.memory) != '')))
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: atlas-approved-registry
+  annotations:
+    policies.kyverno.io/title: Atlas approved ECR image and immutable version tag
+    policies.kyverno.io/description: Only the project's ECR atlas-api images with an explicit non-latest tag are allowed in namespace atlas.
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - message: "Atlas Pods may only use 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api:<tag>, with a non-latest explicit tag."
+      expression: >-
+        object.metadata.namespace != 'atlas' ||
+        (object.spec.containers.all(c, string(c.image).startsWith('182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api:') && !string(c.image).endsWith(':latest')) &&
+        (!has(object.spec.initContainers) || object.spec.initContainers.all(c, string(c.image).startsWith('182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api:') && !string(c.image).endsWith(':latest'))))
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: atlas-no-host-access
+  annotations:
+    policies.kyverno.io/title: Atlas deny host access
+    policies.kyverno.io/description: Pods in namespace atlas may not enable host namespaces, hostPath volumes or hostPorts.
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - message: "Atlas Pods may not enable hostNetwork, hostPID, hostIPC, hostPath volumes or hostPort."
+      expression: >-
+        object.metadata.namespace != 'atlas' ||
+        ((!has(object.spec.hostNetwork) || object.spec.hostNetwork != true) &&
+        (!has(object.spec.hostPID) || object.spec.hostPID != true) &&
+        (!has(object.spec.hostIPC) || object.spec.hostIPC != true) &&
+        (!has(object.spec.volumes) || object.spec.volumes.all(v, !has(v.hostPath))) &&
+        object.spec.containers.all(c, !has(c.ports) || c.ports.all(p, !has(p.hostPort) || p.hostPort == 0)))
