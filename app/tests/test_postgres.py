@@ -163,6 +163,24 @@ class PostgresStoreTests(unittest.TestCase):
         self.assertEqual((final.status, len(final.updates)), (Status.RESOLVED, 2))
         self.assertEqual(self.count("incident_updates"), 2)
 
+    def test_readiness_fails_closed_when_postgres_is_unreachable_and_hides_password(self):
+        sentinel = "never-log-this-test-password"
+        unavailable = PostgresStore(
+            f"postgresql://atlas:{sentinel}@127.0.0.1:1/atlas_test?connect_timeout=1",
+            connect_timeout=1,
+        )
+        with TestClient(create_app(version="0.4.0-outage-test", store=unavailable)) as client:
+            self.assertEqual(client.get("/healthz").status_code, 200)
+            with self.assertLogs("atlas_incident.api", level="WARNING") as captured:
+                response = client.get("/readyz")
+            self.assertEqual(response.status_code, 503)
+            self.assertEqual(response.json(), {"status": "not_ready"})
+            rendered_logs = " ".join(str(record.__dict__) for record in captured.records)
+            self.assertNotIn(sentinel, rendered_logs)
+            # Liveness must not depend on the database; recovery restores readiness.
+            self.assertEqual(client.get("/healthz").status_code, 200)
+            self.assertEqual(client.get("/readyz").status_code, 503)
+
     def test_http_data_survives_new_application_and_store(self):
         first_app = create_app(version="0.4.0-test", store=self.store)
         with TestClient(first_app) as client:

@@ -11,7 +11,7 @@ Atlas Incident API now supports a PostgreSQL persistence backend for shared, dur
 | Application | Version 0.4.0 source; memory remains default for fast local tests |
 | PostgreSQL backend | Implemented using psycopg 3.3.10 binary / PostgreSQL 17.7 local test clusters |
 | Helm chart | Version 0.2.0, appVersion 0.4.0; strict lint and rendering passed |
-| Automated tests | **27 passed, zero skipped**: 21 unit/config/memory/HTTP + 6 live PostgreSQL integration tests |
+| Automated tests | **28 passed, zero skipped**: 21 unit/config/memory/HTTP + 7 live PostgreSQL integration tests |
 | Logical backup/restore | **Verified locally** by applying a custom-format dump to a separate fresh cluster after the original server stopped |
 | Container image | Not rebuilt or pushed for 0.4.0 yet; existing ECR image remains verified v0.3.0-arm64 |
 | Amazon RDS | **Not provisioned or tested yet**; next requires current price/eligibility plan and timed approval |
@@ -86,11 +86,11 @@ The integration tests **truncate tables** and refuse any database name not endin
 Final observed result on 2026-12-22:
 
 ```text
-Ran 27 tests in 2.325s
+Ran 28 tests in 6.667s
 OK
 ```
 
-The six live PostgreSQL tests cover:
+The seven live PostgreSQL tests cover:
 
 1. Idempotent migrations and connection ping
 2. Service and incident roundtrip, ordering, duplicate and unknown-service constraints
@@ -98,6 +98,7 @@ The six live PostgreSQL tests cover:
 4. Data shared across independent store objects
 5. Two concurrent resolutions: exactly one wins, one gets `IncidentResolvedError`, final timeline has one closure
 6. HTTP API writes read back through a new application and new store instance
+7. Real PostgreSQL driver failure: `/readyz` returned 503 not_ready and `/healthz` stayed 200 while a password sentinel did not appear in captured logs
 
 The four new configuration tests and all 17 existing tests also pass. During local test development, an orphan-incident fixture initially used a valid service; the fixture was corrected to a genuinely missing service and the full suite then passed. No application defect was concealed.
 
