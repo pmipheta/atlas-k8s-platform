@@ -1,6 +1,6 @@
 # Observability
 
-Status: **verified live on AWS on 2026-12-24 and torn down after evidence collection; final Billing screenshot and a few independent inventory checks remain pending.** See [live verification and cleanup](observability-verification.md). No monitoring stack is currently running. The application already exposes Prometheus text metrics at `/metrics`.
+Status: **verified live on AWS on 2026-12-24, torn down after evidence collection, and independently verified clean.** The learner reports Billing is unchanged from the last recorded display (Free Plan, US$0.00 due, US$139.58 credits remaining, 177 days); this is a user report rather than a new screenshot. See [live verification and cleanup](observability-verification.md). No monitoring stack is currently running. The application already exposes Prometheus text metrics at `/metrics`.
 
 ## Goals
 

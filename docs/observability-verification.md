@@ -1,6 +1,6 @@
 # Observability — live verification and cleanup
 
-Verified **2026-12-24 03:17–04:17 +07** in Asia Pacific (Sydney), under explicit approval for a timed session estimated around US$0.30/hour for up to three hours. Final post-session Billing screenshot and a few independent inventory checks remain pending because the temporary login expired after the main checks; no cost amount is inferred here.
+Verified **2026-12-24 03:17–04:20 +07** in Asia Pacific (Sydney), under explicit approval for a timed session estimated around US$0.30/hour for up to three hours. All paid resources were destroyed and the full independent inventory is clean. The learner reports the Billing display is still the same after cleanup; this is a user report, not a new screenshot in this record, and no itemized usage amount is inferred.
 
 ## Deployed through GitOps on a feature branch
 
@@ -53,4 +53,4 @@ Temporary port-forward jobs closed. Argo Applications deleted through normal fin
 
 Guarded Terraform destroy asserted managed46, retained19 baseline addresses, destroyed27 target addresses. Result exit0 at **04:17:05 +07**, **27 destroyed**, including RDS, endpoint, node group, EKS cluster, NAT/EIP and IAM. State is exactly the retained **19** free VPC/ECR baseline resources.
 
-Independent live checks before the next temporary-login expiry confirmed **EKS [], RDS instances [], RDS snapshots [], project EC2 count0**, and Terraform managed count19. Read-only checks for EBS, NAT/EIP, endpoints, IAM and ECR did not complete because that temporary credential request expired; Terraform successfully destroyed all targeted resources, but those specific independent checks and post-session Billing remain to be recorded. No claim is made that the final Billing screenshot has been supplied.
+Independent live checks confirmed **EKS clusters [], RDS instances [], RDS snapshots [], project EC2 count0, EBS volumes [], non-deleted NAT gateways [], allocated Elastic IPs [], non-deleted VPC endpoints [], VPC security groups only default, project IAM roles0, ECR tagged images3**, and Terraform managed count19. The first partial inventory attempt hit credential expiry; after refresh, the remaining checks completed at **2026-12-24 04:20:20 +07**. The learner reports Billing is still the same after cleanup: last recorded display was Free Plan, US$0.00 due, US$139.58 credits remaining, 177 days remaining. This post-cleanup figure is learner-reported rather than a new screenshot, and does not establish itemized consumption.
