@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: atlas-observability
+  namespace: argocd
+spec:
+  description: Git-managed dashboards and alert rules for Atlas monitoring.
+  sourceRepos:
+    - https://github.com/pmipheta/atlas-k8s-platform.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: monitoring
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: monitoring.coreos.com
+      kind: PrometheusRule

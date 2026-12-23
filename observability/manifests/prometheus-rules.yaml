@@ -1,0 +1,59 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: atlas-api-alerts
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: atlas-api-alerts
+    app.kubernetes.io/part-of: atlas
+spec:
+  groups:
+    - name: atlas-api.availability
+      interval: 30s
+      rules:
+        - alert: AtlasMetricsAbsent
+          expr: absent_over_time(atlas_build_info[5m])
+          for: 1m
+          labels:
+            severity: critical
+            service: atlas-api
+          annotations:
+            summary: "Atlas API metrics have been absent for five minutes"
+            description: "Prometheus has not received atlas_build_info for five minutes. Check that Atlas is running and ServiceMonitor discovery is healthy."
+        - alert: AtlasTargetDown
+          expr: up{namespace="atlas",service="atlas-atlas-incident-api"} == 0
+          for: 1m
+          labels:
+            severity: critical
+            service: atlas-api
+          annotations:
+            summary: "Atlas API scrape target is down"
+            description: "The last scrape of the Atlas API failed for one minute. Check Pod health, NetworkPolicy access from the monitoring namespace and the ServiceMonitor."
+    - name: atlas-api.reliability
+      interval: 30s
+      rules:
+        - alert: AtlasApiHighErrorRatio
+          expr: |
+            (
+              sum(rate(atlas_http_requests_total{status=~"5.."}[5m]))
+              /
+              clamp_min(sum(rate(atlas_http_requests_total[5m])), 0.000001)
+            ) > 0.05
+            and on()
+            sum(rate(atlas_http_requests_total[5m])) > 0
+          for: 2m
+          labels:
+            severity: warning
+            service: atlas-api
+          annotations:
+            summary: "Atlas API 5xx response ratio is above 5%"
+            description: "The ratio of 5xx responses to all Atlas HTTP requests over five minutes exceeded 5% for two minutes. Current ratio: {{ $value | humanizePercentage }}."
+        - alert: AtlasOpenIncidentsHigh
+          expr: sum(atlas_incidents_open) > 5
+          for: 15m
+          labels:
+            severity: warning
+            service: atlas-api
+          annotations:
+            summary: "More than five Atlas incidents are open"
+            description: "Atlas reports {{ $value }} unresolved incidents. Review incident triage; this metric is process-local and resets when the application process restarts."
