@@ -1,7 +1,7 @@
 apiVersion: cli.kyverno.io/v1alpha1
 kind: Test
 metadata:
-  name: atlas-phase2-admission
+  name: atlas-admission-policies
 policies:
   - ../policies.yaml
 resources:

@@ -1,12 +1,12 @@
-# Phase 1 — Durable PostgreSQL storage
+# Durable PostgreSQL storage
 
 Local engineering evidence · 2026-12-22
 
 ## Scope and status
 
-Atlas Incident API now supports a PostgreSQL persistence backend for shared, durable data. Verification happened in two stages: (1) this local engineering record, including real portable PostgreSQL tests and logical backup/restore without AWS resources; then (2) an approved timed AWS session on EKS and RDS with TLS, Pod replacement, multi-replica sharing, RDS snapshot restoration to a separate instance, and verified cleanup. See [Phase 1 AWS verification](phase1-aws-verification.md). This page preserves the local design and evidence; the cleaned-up earlier application v0.3.0 / chart 0.1.0 EKS record remains in [the EKS deployment record](eks-verification.md).
+Atlas Incident API now supports a PostgreSQL persistence backend for shared, durable data. Verification happened in two stages: (1) this local engineering record, including real portable PostgreSQL tests and logical backup/restore without AWS resources; then (2) an approved timed AWS session on EKS and RDS with TLS, Pod replacement, multi-replica sharing, RDS snapshot restoration to a separate instance, and verified cleanup. See [AWS durability verification](durability-verification.md). This page preserves the local design and evidence; the cleaned-up earlier application v0.3.0 / chart 0.1.0 EKS record remains in [the EKS deployment record](eks-verification.md).
 
-| Component | Local Phase 1 state |
+| Component | Local durability state |
 |---|---|
 | Application | Version 0.4.0 source; memory remains default for fast local tests |
 | PostgreSQL backend | Implemented using psycopg 3.3.10 binary / PostgreSQL 17.7 local test clusters |
@@ -14,7 +14,7 @@ Atlas Incident API now supports a PostgreSQL persistence backend for shared, dur
 | Automated tests | **28 passed, zero skipped**: 21 unit/config/memory/HTTP + 7 live PostgreSQL integration tests |
 | Logical backup/restore | **Verified locally** by applying a custom-format dump to a separate fresh cluster after the original server stopped |
 | Container image | Not rebuilt or pushed for 0.4.0 yet; existing ECR image remains verified v0.3.0-arm64 |
-| Amazon RDS | **Verified on AWS then retired:** PostgreSQL 17.7 db.t4g.micro private TLS, persistence, Pod replacement, multi-replica sharing and snapshot restore to a separate instance; paid resources deleted. See [Phase 1 AWS evidence](phase1-aws-verification.md) |
+| Amazon RDS | **Verified on AWS then retired:** PostgreSQL 17.7 db.t4g.micro private TLS, persistence, Pod replacement, multi-replica sharing and snapshot restore to a separate instance; paid resources deleted. See [AWS durability evidence](durability-verification.md) |
 
 ## Storage design
 
@@ -63,7 +63,7 @@ store:
 
 The chart references the existing Secret through `valueFrom.secretKeyRef`; it does **not** create or print that Secret. The Secret must be created separately through the deployment secret workflow. Default `store.backend=memory` renders no database URL variable. Schema validation requires a non-empty `existingSecret` when `postgres` is selected. Keep `replicaCount=1` until a real multi-replica load test is completed, even though Postgres enables shared consistency.
 
-The ServiceAccount still does not mount a Kubernetes API token. Workload identity for AWS services is part of a later security phase; no workload IAM permissions or database secret manager integration are claimed here.
+The ServiceAccount still does not mount a Kubernetes API token. Workload identity for AWS services is now implemented through EKS Pod Identity and documented in the security design notes; no workload IAM permissions or database secret manager integration are claimed here.
 
 ## Local functional test evidence
 

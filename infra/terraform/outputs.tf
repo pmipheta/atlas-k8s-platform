@@ -146,7 +146,7 @@ output "rds_master_user_secret_arn" {
 }
 
 
-# Phase 2 workload identity outputs. Never includes credentials.
+# Workload security workload identity outputs. Never includes credentials.
 output "atlas_app_secret_role_arn" {
   description = "IAM role assumed via EKS Pod Identity by the Atlas application ServiceAccount."
   value       = aws_iam_role.atlas_app_secret.arn

@@ -4,7 +4,7 @@ Atlas Incident API is a small incident-management service written in Python with
 
 ## Status
 
-**Current source version: 0.5.0.** Adds optional AWS Secrets Manager credential resolution for EKS Pod Identity in [Phase 2 security](../docs/phase2-workload-security.md), locally tested with an injected fake client; real Pod Identity is not yet verified on AWS. PostgreSQL 17.7 persistence, migrations, row-locked lifecycle updates, independent-store sharing, concurrent conflict handling and logical backup/restore were verified locally on 2026-12-22. See [Phase 1 durable PostgreSQL evidence](../docs/durable-postgresql.md). Application 0.4.0 was built for amd64/ARM64, published as ECR tag v0.4.0-arm64, deployed on EKS with TLS-required RDS PostgreSQL, and verified for Pod replacement durability, two-replica shared writes and separate-instance snapshot restoration. The paid environment was destroyed; see [Phase 1 AWS evidence](../docs/phase1-aws-verification.md). The earlier real EKS verification used image v0.3.0-arm64 (`atlas` release) on 2026-12-22 and was destroyed afterward.
+**Current source version: 0.5.0.** Adds optional AWS Secrets Manager credential resolution for EKS Pod Identity, tested locally with an injected client and verified live on AWS. PostgreSQL durability, TLS, Pod Identity secret retrieval and GitOps delivery evidence are linked from the project README.
 
 The service is covered by Python unit, HTTP and live PostgreSQL integration tests using standard-library unittest and FastAPI TestClient: **28 passed** in the latest local run. Compilation and real Linux amd64 and ARM64 Docker builds of the earlier 0.3.0 code also passed; running containers were verified as non-root UID 10001 and smoke-tested under emulation for ARM64. The 0.3.0 ARM64 image was published to private ECR and verified on EKS. That local-container performance evidence is functional, not native Graviton speed evidence.
 
@@ -155,7 +155,7 @@ On SIGINT or SIGTERM, Uvicorn's graceful shutdown waits up to SHUTDOWN_TIMEOUT. 
 | ATLAS_STORE_BACKEND | memory | Storage backend: memory or postgres |
 | DATABASE_URL | empty | Required when backend is postgres; libpq DSN. Supply through a secret, never commit it; hidden from config repr and application logs |
 | DB_CONNECT_TIMEOUT | 5 | Integer seconds from 1 to 30 for database connection attempts |
-| DATABASE_SECRET_ARN | empty | Phase 2 option: approved AWS Secrets Manager ARN containing JSON `username` and `password`. If set, DATABASE_URL must be absent; the SDK resolves credentials at startup through the workload IAM role (EKS Pod Identity). URL-encoded TLS DSN stays in memory and is not logged. |
+| DATABASE_SECRET_ARN | empty | Optional Pod Identity setting: approved AWS Secrets Manager ARN containing JSON `username` and `password`. If set, DATABASE_URL must be absent; the SDK resolves credentials at startup through the workload IAM role (EKS Pod Identity). URL-encoded TLS DSN stays in memory and is not logged. |
 | DB_HOST | empty | Private RDS hostname required when DATABASE_SECRET_ARN is set |
 | DB_PORT | 5432 | PostgreSQL port |
 | DB_NAME | atlas | PostgreSQL database |

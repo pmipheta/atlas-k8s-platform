@@ -19,7 +19,7 @@ spec:
     helm:
       releaseName: atlas
       valueFiles:
-        - values-phase3-eks.yaml
+        - values-eks.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: atlas

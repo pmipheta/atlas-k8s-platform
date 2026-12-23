@@ -1,6 +1,6 @@
-# Phase 2 — Workload security (in progress)
+# Workload security design and validation
 
-Status: **local implementation and static validation only.** No Phase 2 AWS resource has been applied and no Phase 2 security control has yet been verified against live AWS admission, IAM or network enforcement.
+Status: **implemented and verified live on AWS on 2026-12-23; related paid resources were destroyed after evidence collection.** This page preserves the design, local checks and earlier planning notes. Live results are in [AWS workload security verification](security-verification.md).
 
 ## Implemented locally
 
@@ -35,7 +35,7 @@ security.tf adds:
 - aws_eks_pod_identity_association for namespace atlas and ServiceAccount atlas-atlas-incident-api
 - Outputs for role and association ARNs
 
-terraform fmt/validate passed statically. Read-only live plan on 2026-12-22 at 23:22 +07: **24 to add, 0 to change, 0 to destroy** — the previous 19 EKS/RDS resources plus five Phase 2 resources: aws_eks_addon.vpc_cni with enableNetworkPolicy=true, aws_eks_addon.pod_identity_agent, aws_iam_role.atlas_app_secret trusted by pods.eks.amazonaws.com with AssumeRole/TagSession, aws_iam_role_policy.atlas_app_secret allowing secretsmanager:GetSecretValue only on the RDS managed secret ARN, and aws_eks_pod_identity_association.atlas_app for namespace atlas / ServiceAccount atlas-atlas-incident-api. Plan exit 0; nothing applied. No v0.5.0 image is in ECR yet, so rollout has not started.
+terraform fmt/validate passed statically. Read-only live plan on 2026-12-22 at 23:22 +07: **24 to add, 0 to change, 0 to destroy** — the previous 19 EKS/RDS resources plus five security resources: aws_eks_addon.vpc_cni with enableNetworkPolicy=true, aws_eks_addon.pod_identity_agent, aws_iam_role.atlas_app_secret trusted by pods.eks.amazonaws.com with AssumeRole/TagSession, aws_iam_role_policy.atlas_app_secret allowing secretsmanager:GetSecretValue only on the RDS managed secret ARN, and aws_eks_pod_identity_association.atlas_app for namespace atlas / ServiceAccount atlas-atlas-incident-api. Plan exit 0; nothing applied. No v0.5.0 image is in ECR yet, so rollout has not started.
 
 ### Admission policies — implemented and offline-tested with Kyverno v1.20.0
 
@@ -54,11 +54,11 @@ Test matrix: compliant Pod passes all four policies. A deliberately privileged/r
 
 ## Planned AWS verification session (not approved or started)
 
-- Cost basis remains the Phase 1 shape: about US$0.21/hour for EKS/workers/NAT/EBS plus about US$0.029/hour for RDS/20GiB gp3, roughly **US$0.24/hour**, before usage/tax. Kyverno and Pod Identity Agent consume CPU/memory on existing workers; no larger node type or additional managed AWS service is planned for this minimal validation.
+- Cost basis remains the earlier two-worker environment: about US$0.21/hour for EKS/workers/NAT/EBS plus about US$0.029/hour for RDS/20GiB gp3, roughly **US$0.24/hour**, before usage/tax. Kyverno and Pod Identity Agent consume CPU/memory on existing workers; no larger node type or additional managed AWS service is planned for this minimal validation.
 - Current official Kyverno Helm chart is **kyverno/kyverno 3.10.0 / app v1.20.0**. A local helm template render using only admissionController.replicas=1, backgroundController.enabled=false, cleanupController.enabled=false, reportsController.enabled=false produced one admission-controller Deployment; chart defaults for that container include requests 10m CPU / 64Mi and limits 100m / 256Mi. Chart hooks for migration/cleanup also appear in rendered manifests and must be reviewed in plan. This footprint was NOT load-tested.
 - Draft install form to review before use: helm upgrade --install kyverno kyverno/kyverno --namespace kyverno --create-namespace --set admissionController.replicas=1 --set backgroundController.enabled=false --set cleanupController.enabled=false --set reportsController.enabled=false. Then apply security/kyverno/policies.yaml, wait for Kyverno webhook/CRDs ready, test compliant Atlas Pod and rejected unsafe Pods, and uninstall/delete namespace during cleanup.
 - Application image must be rebuilt as v0.5.0-arm64 with boto3 before the paid session. Pod Identity requires the add-on and role/association; NetworkPolicy requires CNI enforcement enabled. Risk: VPC CNI add-on migration with OVERWRITE may affect running pods; expect a fresh plan and possibly controlled rollout. RDS secret credential is still master account; least-privilege DB runtime role is a known gap rather than a claimed control.
-- Need fresh explicit user approval for timed paid session; no Phase 2 AWS resources have been created.
+- Need fresh explicit user approval for timed paid session; no Workload security AWS resources have been created.
 
 ## Known gaps and next steps
 
@@ -67,4 +67,4 @@ Test matrix: compliant Pod passes all four policies. A deliberately privileged/r
 3. Load the boto3 runtime image and exercise Pod Identity against AWS Secrets Manager. Deliberately test access to an unauthorized secret ARN is denied.
 4. Test NetworkPolicy enforcement live: DNS/RDS/agent allowed; unrelated egress and cross-namespace ingress denied. CNI add-on migration with OVERWRITE must be reviewed in a fresh plan.
 5. Validate upgraded chart/app on EKS with a new timed estimate and explicit approval; then destroy, verify cleanup, record Billing, update docs.
-6. Later phases (Argo CD, Prometheus/Grafana, autoscaling, resilience, ingress/frontend) remain separate and unclaimed.
+6. Later workstreams (Argo CD, Prometheus/Grafana, autoscaling, resilience, ingress/frontend) remain separate and unclaimed.
