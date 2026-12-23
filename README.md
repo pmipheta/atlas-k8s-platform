@@ -65,9 +65,9 @@ Evidence: [Security verification](docs/security-verification.md) · [Security de
 
 Evidence: [GitOps verification and cleanup](docs/gitops-verification.md) · [GitOps operating notes](docs/gitops.md)
 
-### Observability — implementation in progress
+### Observability
 
-The application already exposes Prometheus-format metrics at `/metrics`. A monitoring configuration is being added on the `feature/observability` branch. It is not yet verified live; see [Observability architecture](docs/observability.md).
+The application exposes Prometheus-format metrics at `/metrics`. On branch `feature/observability`, a tuned kube-prometheus-stack deployment was verified live: Prometheus scraped Atlas metrics, Grafana provisioned the seven-panel Atlas API Overview dashboard, and all four alert rules evaluated. The verification environment was destroyed afterward. See [observability design](docs/observability.md) and [live verification](docs/observability-verification.md).
 
 ## Technology
 
@@ -159,7 +159,8 @@ Changes are developed on feature branches and proposed through pull requests. Th
 - [Security verification](docs/security-verification.md)
 - [GitOps operating notes](docs/gitops.md)
 - [GitOps verification](docs/gitops-verification.md)
-- [Observability](docs/observability.md)
+- [Observability design](docs/observability.md)
+- [Observability live verification](docs/observability-verification.md)
 - [Terraform infrastructure](infra/terraform/README.md)
 - [Application guide](app/README.md)
 - [Helm chart guide](charts/atlas-incident-api/README.md)
