@@ -161,6 +161,7 @@ Changes are developed on feature branches and proposed through pull requests. Th
 - [GitOps verification](docs/gitops-verification.md)
 - [Observability design](docs/observability.md)
 - [Observability live verification](docs/observability-verification.md)
+- [Authentic Prometheus and Grafana screenshots](docs/observability-screenshots.md)
 - [Terraform infrastructure](infra/terraform/README.md)
 - [Application guide](app/README.md)
 - [Helm chart guide](charts/atlas-incident-api/README.md)
