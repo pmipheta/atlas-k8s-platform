@@ -1,6 +1,6 @@
 # Observability — authentic UI screenshots
 
-Captured on **2026-12-24 around 05:26 +07** from the live timed EKS environment using normal Google Chrome in headless mode at1600×1050. Chrome connected only to temporary localhost port-forwards. These are real screenshots of the deployed Prometheus v3.17.0 UI and Grafana13.4.1 UI; they are not mockups. Credentials are not visible in any image. Cleanup was initiated immediately after capturing them; see the live verification record for final cleanup status.
+Captured on **2026-12-24 around 05:26 +07** from the live timed EKS environment using normal Google Chrome in headless mode at1600×1050. Chrome connected only to temporary localhost port-forwards. These are real screenshots of the deployed Prometheus v3.17.0 UI and Grafana13.4.1 UI; they are not mockups. Credentials are not visible in any image. All paid resources were destroyed after capturing them on 2026-12-24; Terraform destroy exited0 at05:38:49 +07 and independent inventory at05:39:00 +07 confirmed no paid resources remained.
 
 ## Prometheus → Targets
 
