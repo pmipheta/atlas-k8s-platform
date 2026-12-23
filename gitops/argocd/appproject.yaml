@@ -24,3 +24,5 @@ spec:
       kind: Deployment
     - group: networking.k8s.io
       kind: NetworkPolicy
+    - group: monitoring.coreos.com
+      kind: ServiceMonitor
