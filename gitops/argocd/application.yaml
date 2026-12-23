@@ -14,7 +14,9 @@ spec:
   project: atlas-platform
   source:
     repoURL: https://github.com/pmipheta/atlas-k8s-platform.git
-    targetRevision: main
+    # Timed observability verification deploys the reviewed feature branch.
+    # Switch to main after merge.
+    targetRevision: feature/observability
     path: charts/atlas-incident-api
     helm:
       releaseName: atlas

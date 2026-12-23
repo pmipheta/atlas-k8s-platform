@@ -7,7 +7,7 @@ image:
 replicaCount: 1
 store:
   backend: postgres
-  databaseSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:rds!db-46999fa2-79c8-45c8-b207-862f9d2a237b-krQKj0
+  databaseSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:rds!db-4a06453d-8e77-4147-8409-858558dd3029-1t2xyT
   databaseHost: atlas-learning-postgres.ch4uqymacveh.ap-southeast-2.rds.amazonaws.com
   databaseName: atlas
   databasePort: 5432
