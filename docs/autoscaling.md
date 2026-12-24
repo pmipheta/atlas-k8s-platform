@@ -34,6 +34,7 @@ loadtest/atlas_load.py is Python-standard-library only and runs inside the appro
 - Kustomize built loadtest Job and generated ConfigMap; extracted Job Pod template passed all four Kyverno policies: **4 pass,0 fail**.
 - Terraform format and validate passed with metrics-server addon.
 - Load generator smoke test against a temporary local memory-mode Atlas server: workers4,duration3.018s,requests1104,2xx1104,HTTP errors0,transport errors0,incidents created316,RPS365.75,p50=6.05ms,p95=28.25ms,p99=32.02ms,max34.69ms. This validates the script only; memory-mode local throughput is not an AWS capacity estimate.
+- GitHub Actions pull_request run51647554065 for commit48f5fce: **all five jobs succeeded** (application+real PostgreSQL privileges, Kyverno policies, Helm/Kustomize including HPA ownership and loadtest render, Terraform format/validation, secret scan).
 - No paid AWS resources are running/created for this branch.
 
 ## Proposed paid verification — approval required
