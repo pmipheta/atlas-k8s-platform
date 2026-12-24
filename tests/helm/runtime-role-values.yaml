@@ -21,4 +21,4 @@ networkPolicies:
   allowPodIdentityAgentEgress: true
   allowDatabaseEgress: true
 serviceMonitor:
-  enabled: false
+  enabled: true

@@ -67,6 +67,10 @@ Evidence: [Security verification](docs/security-verification.md) · [Security de
 
 Evidence: [GitOps verification and cleanup](docs/gitops-verification.md) · [GitOps operating notes](docs/gitops.md)
 
+### Security hardening
+
+Database migrations and role provisioning now run under a separate migration Pod Identity role. The serving Deployment uses only a generated restricted `atlas_runtime` credential, with no startup migrations. Verified live on RDS: TLS, least-privilege table grants, denial of DDL/DELETE/ledger/role administration, denial of the master secret to the runtime Pod, and normal service/incident lifecycle traffic. CI runs application/PostgreSQL tests, Kyverno policies, Helm/Kustomize, Terraform and secret scanning. See [hardening notes](docs/hardening-ci.md) and [live verification](docs/hardening-verification.md).
+
 ### Observability
 
 The application exposes Prometheus-format metrics at `/metrics`. On branch `feature/observability`, a tuned kube-prometheus-stack deployment was verified live: Prometheus scraped Atlas metrics, Grafana provisioned the seven-panel Atlas API Overview dashboard, and all four alert rules evaluated. The verification environment was destroyed afterward. See [observability design](docs/observability.md) and [live verification](docs/observability-verification.md).
@@ -164,7 +168,8 @@ Changes are developed on feature branches and proposed through pull requests. Th
 - [Observability design](docs/observability.md)
 - [Observability live verification](docs/observability-verification.md)
 - [Authentic Prometheus and Grafana screenshots](docs/observability-screenshots.md)
-- [Security hardening and CI (implemented on branch; live verification pending)](docs/hardening-ci.md)
+- [Security hardening and CI (verified live on branch; PR under review)](docs/hardening-ci.md)
+- [Hardening live verification and cleanup](docs/hardening-verification.md)
 - [Terraform infrastructure](infra/terraform/README.md)
 - [Application guide](app/README.md)
 - [Helm chart guide](charts/atlas-incident-api/README.md)

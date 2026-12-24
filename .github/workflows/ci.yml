@@ -76,12 +76,12 @@ jobs:
           version: v4.3.3
       - name: Strict Helm lint
         run: helm lint charts/atlas-incident-api --strict
-      - name: Render default and EKS chart modes
+      - name: Render default and session EKS chart modes
         run: |
           helm template atlas charts/atlas-incident-api > /tmp/default.yaml
-          helm template atlas charts/atlas-incident-api --namespace atlas -f charts/atlas-incident-api/values-eks.yaml > /tmp/eks.yaml
+          helm template atlas charts/atlas-incident-api --namespace atlas -f charts/atlas-incident-api/values-eks.yaml > /tmp/eks-session.yaml
           grep -q 'app.kubernetes.io/name: atlas-incident-api' /tmp/default.yaml
-          grep -q '^kind: ServiceMonitor' /tmp/eks.yaml
+          grep -q '^kind: Deployment' /tmp/eks-session.yaml
       - name: Validate restricted runtime role and migration hook wiring
         run: |
           helm lint charts/atlas-incident-api --strict -f tests/helm/runtime-role-values.yaml
@@ -102,6 +102,7 @@ jobs:
           assert job_env['DATABASE_RUNTIME_SECRET_ARN'] == runtime_env['DATABASE_SECRET_ARN']
           assert job_env['DATABASE_RUNTIME_ROLE'] == 'atlas_runtime'
           assert 'pre-install' in job['metadata']['annotations']['helm.sh/hook']
+          assert any(d['kind'] == 'ServiceMonitor' for d in docs)
           print('Runtime Pod receives only runtime ARN; migration hook has separate admin identity')
           PY
       - name: Kustomize render of GitOps observability configuration
