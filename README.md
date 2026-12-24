@@ -104,7 +104,7 @@ Verified after the latest cleanup on **2026-12-23**:
 | Retained artifacts | VPC foundation, ECR repository and lifecycle policy, three small ECR images |
 | Images | `v0.3.0-arm64`, `v0.4.0-arm64`, `v0.5.0-arm64` |
 
-Last recorded Billing display: **Free Plan, US$0.00 due, US$139.58 credits remaining, 177 days remaining**. The project summary displayed month-to-date as “—”. Displayed credits are not itemized usage.
+Latest learner-reported Billing after the security-hardening verification and cleanup: **US$137.54 credits remaining**, down **US$2.04** from the previous US$139.58 display. This is a reported balance, not a screenshot in the repository or itemized cost attribution. The earlier verified display was Free Plan, US$0.00 due,177 days remaining; monthly project summary was shown as “—”.
 
 ## Repository layout
 

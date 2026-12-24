@@ -72,7 +72,7 @@ Using temporary localhost-only port-forward to Atlas Service, no admin credentia
   - Secrets Manager secrets matching Atlas/RDS [] (including planned deletion)
   - ECR tagged images: four listed above
 - Terraform managed resources count**19**, exactly the free VPC foundation plus ECR repository/lifecycle policy.
-- No paid compute, database, endpoint or generated credential secret remains. Post-hardening-session Billing screenshot is still requested; last supplied Billing report was unchanged. Do not infer actual credit usage without fresh Billing.
+- No paid compute, database, endpoint or generated credential secret remains. After this cleanup, the learner reported displayed credits of **US$137.54**, down **US$2.04** from the previous US$139.58 display. This is a learner-reported balance rather than a supplied screenshot, and the difference is not itemized. It covers the combined approved verification sessions rather than any single resource.
 
 ## Regression protection added
 
