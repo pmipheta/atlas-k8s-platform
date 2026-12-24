@@ -1,6 +1,6 @@
 # Authenticated HTTPS ingress and operator console
 
-Status: **implemented and validated locally on branch feature/resilience-ui; live AWS ingress verification and temporary certificate/account setup await explicit paid approval.** No public endpoint or paid resource is running now.
+Status: **authenticated HTTPS ingress and operator UI/API verified live on2026-12-25, then destroyed and independently verified clean.** See [live resilience/ingress verification](resilience-verification.md). No public endpoint or paid resource is running now.
 
 ## Components
 

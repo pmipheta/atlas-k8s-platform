@@ -1,6 +1,6 @@
 # Resilience implementation and verification plan
 
-Status: **implemented and validated locally on branch feature/resilience-ui (stacked on feature/autoscaling); live resilience verification awaits explicit paid approval.** No paid resources are running for this branch.
+Status: **implemented locally/CI; live resilience verification on2026-12-25 was partial and found an unresolved liveness defect.** HTTPS/auth passed, Pod replacement recovered,and RDS Multi-AZ failover completed with observed outage; however both app containers were restarted by Kubernetes liveness during the database outage because synchronous DB work blocked the event loop. Valid load-under-chaos was not achieved. All paid resources were destroyed and independently verified clean. See [live resilience/ingress verification](resilience-verification.md).
 
 ## Implemented controls
 

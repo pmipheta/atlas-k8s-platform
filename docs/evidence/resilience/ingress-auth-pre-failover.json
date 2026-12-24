@@ -1,0 +1,161 @@
+{
+
+  "unauth_ui": {
+
+    "status": 401,
+
+    "www_authenticate": "Basic realm=\"Atlas Incident Console\", charset=\"UTF-8\"",
+
+    "body": "{\"error\":\"authentication required\"}"
+
+  },
+
+  "unauth_api": {
+
+    "status": 401,
+
+    "www_authenticate": "Basic realm=\"Atlas Incident Console\", charset=\"UTF-8\""
+
+  },
+
+  "unauth_metrics": {
+
+    "status": 401
+
+  },
+
+  "auth_ui": {
+
+    "status": 200,
+
+    "csp": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'",
+
+    "content_type": null,
+
+    "has_title": true
+
+  },
+
+  "asset_app.js": {
+
+    "status": 200,
+
+    "content_type": null,
+
+    "bytes": 7222
+
+  },
+
+  "asset_style.css": {
+
+    "status": 200,
+
+    "content_type": null,
+
+    "bytes": 6716
+
+  },
+
+  "http_redirect": {
+
+    "status": 301,
+
+    "location": "https://atlas.local:443/ui"
+
+  },
+
+  "create_service": {
+
+    "status": 201,
+
+    "body": {
+
+      "id": "storefront",
+
+      "name": "Storefront Web",
+
+      "created_at": "2026-12-24T20:54:14.196469Z",
+
+      "description": "Authenticated resilience and ingress verification"
+
+    }
+
+  },
+
+  "create_incident": {
+
+    "status": 201,
+
+    "body": {
+
+      "id": "inc_ed499e883dd88cb1",
+
+      "service_id": "storefront",
+
+      "title": "Checkout elevated latency during failover drill",
+
+      "severity": "sev2",
+
+      "status": "investigating",
+
+      "created_at": "2026-12-24T20:54:14.872789Z",
+
+      "updated_at": "2026-12-24T20:54:14.872789Z",
+
+      "updates": [
+
+        {
+
+          "status": "investigating",
+
+          "message": "Opened through authenticated HTTPS ingress before resilience drills",
+
+          "created_at": "2026-12-24T20:54:14.872789Z"
+
+        }
+
+      ]
+
+    }
+
+  },
+
+  "get_incident": {
+
+    "status": 200,
+
+    "body": {
+
+      "id": "inc_ed499e883dd88cb1",
+
+      "service_id": "storefront",
+
+      "title": "Checkout elevated latency during failover drill",
+
+      "severity": "sev2",
+
+      "status": "investigating",
+
+      "created_at": "2026-12-24T20:54:14.872789Z",
+
+      "updated_at": "2026-12-24T20:54:14.872789Z",
+
+      "updates": [
+
+        {
+
+          "status": "investigating",
+
+          "message": "Opened through authenticated HTTPS ingress before resilience drills",
+
+          "created_at": "2026-12-24T20:54:14.872789Z"
+
+        }
+
+      ]
+
+    }
+
+  }
+
+}

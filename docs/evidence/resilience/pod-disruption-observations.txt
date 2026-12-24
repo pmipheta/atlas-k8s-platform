@@ -1,0 +1,7 @@
+All local times +07 on 2026-12-25.
+03:55:02 HPA desired=2 current=2 CPU=7%. Two serving Pods Ready.
+03:55:05 Deleted atlas-atlas-incident-api-6f5bf89d9-b799j (direct Pod delete, not Eviction API).
+03:55:11 Other Pod 1/1 Running; replacement atlas-atlas-incident-api-6f5bf89d9-jd6wn 0/1 Running.
+03:55:31 Other Pod 1/1 Running; replacement 1/1 Running (~26 seconds after delete).
+03:55:53 PDB minAvailable=1 currentHealthy=2 desiredHealthy=1 disruptionsAllowed=1.
+Load Job failed HTTP401. No valid traffic was generated; availability under load is unverified.

@@ -1,0 +1,4 @@
+2026-12-24T20:58:09.257Z  Multi-AZ instance failover started.
+2026-12-24T20:58:30.840Z  DB instance restarted
+2026-12-24T20:58:59.063Z  Multi-AZ instance failover completed
+2026-12-24T20:58:59.064Z  The user requested a failover of the DB instance.
