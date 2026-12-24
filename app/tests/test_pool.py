@@ -1,5 +1,6 @@
 import os
 import threading
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
@@ -50,6 +51,14 @@ class PooledPostgresTests(unittest.TestCase):
         store = PostgresStore(TEST_DATABASE_URL, connect_timeout=3, pool_min_size=1, pool_max_size=2, pool_timeout=2)
         try:
             store.migrate()
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                warm = store.pool_stats()
+                if warm["pool_size"] == 1 and warm["pool_available"] == 1:
+                    break
+                time.sleep(0.05)
+            else:
+                self.fail(f"pool did not settle at one available minimum connection: {store.pool_stats()}")
             with store._connection() as connection:
                 first_pid = connection.execute("SELECT pg_backend_pid()").fetchone()["pg_backend_pid"]
             with store._connection() as connection:
