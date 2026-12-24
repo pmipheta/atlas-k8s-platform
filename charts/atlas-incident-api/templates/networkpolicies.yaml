@@ -28,7 +28,7 @@ spec:
   policyTypes:
     - Egress
   egress:
-    {{- if and (eq .Values.store.backend "postgres") .Values.store.databaseSecretArn .Values.networkPolicies.allowAwsApiEgress }}
+    {{- if and (eq .Values.store.backend "postgres") (or .Values.store.databaseSecretArn .Values.store.runtimeSecretArn) .Values.networkPolicies.allowAwsApiEgress }}
     {{- range .Values.networkPolicies.awsApiEgressCidrs }}
     # Private Secrets Manager interface endpoint, HTTPS only in private subnets.
     - to:
@@ -63,7 +63,7 @@ spec:
         - protocol: TCP
           port: 53
     {{- end }}
-    {{- if and (eq .Values.store.backend "postgres") .Values.store.databaseSecretArn .Values.networkPolicies.allowPodIdentityAgentEgress }}
+    {{- if and (eq .Values.store.backend "postgres") (or .Values.store.databaseSecretArn .Values.store.runtimeSecretArn) .Values.networkPolicies.allowPodIdentityAgentEgress }}
     # EKS Pod Identity Agent on each worker node uses the link-local loopback address.
     - to:
         - ipBlock:

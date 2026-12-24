@@ -1,0 +1,110 @@
+{{- if .Values.databaseMigrations.enabled }}
+{{- if ne .Values.store.backend "postgres" }}
+{{- fail "databaseMigrations requires store.backend=postgres" }}
+{{- end }}
+{{- if not .Values.store.runtimeSecretArn }}
+{{- fail "databaseMigrations requires store.runtimeSecretArn for the restricted runtime credential" }}
+{{- end }}
+{{- if not .Values.databaseMigrations.adminSecretArn }}
+{{- fail "databaseMigrations requires databaseMigrations.adminSecretArn for the RDS admin credential" }}
+{{- end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.databaseMigrations.serviceAccountName }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "atlas-incident-api.labels" . | nindent 4 }}
+    app.kubernetes.io/component: database-migration
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-10"
+    "helm.sh/hook-delete-policy": before-hook-creation
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "atlas-incident-api.fullname" . }}-db-migrate
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "atlas-incident-api.labels" . | nindent 4 }}
+    app.kubernetes.io/component: database-migration
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: {{ .Values.databaseMigrations.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.databaseMigrations.activeDeadlineSeconds }}
+  ttlSecondsAfterFinished: {{ .Values.databaseMigrations.ttlSecondsAfterFinished }}
+  template:
+    metadata:
+      labels:
+        {{- include "atlas-incident-api.labels" . | nindent 8 }}
+        app.kubernetes.io/component: database-migration
+    spec:
+      serviceAccountName: {{ .Values.databaseMigrations.serviceAccountName }}
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: database-migration
+          image: {{ printf "%s:%s" .Values.image.repository (.Values.image.tag | default .Chart.AppVersion) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "atlas_incident.db_migrate"]
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            - name: DATABASE_ADMIN_SECRET_ARN
+              value: {{ .Values.databaseMigrations.adminSecretArn | quote }}
+            - name: DATABASE_RUNTIME_SECRET_ARN
+              value: {{ .Values.store.runtimeSecretArn | quote }}
+            - name: DATABASE_RUNTIME_ROLE
+              value: {{ .Values.databaseMigrations.runtimeRole | quote }}
+            - name: DB_HOST
+              value: {{ .Values.store.databaseHost | quote }}
+            - name: DB_PORT
+              value: {{ .Values.store.databasePort | quote }}
+            - name: DB_NAME
+              value: {{ .Values.store.databaseName | quote }}
+            - name: DB_SSLMODE
+              value: {{ .Values.store.databaseSslMode | quote }}
+            - name: AWS_REGION
+              value: {{ .Values.store.awsRegion | quote }}
+            - name: DB_CONNECT_TIMEOUT
+              value: "5"
+            - name: ATLAS_VERSION
+              value: {{ .Chart.AppVersion | quote }}
+          resources:
+            {{- toYaml .Values.databaseMigrations.resources | nindent 12 }}
+          {{- if .Values.tmpVolume.enabled }}
+          volumeMounts:
+            - name: tmp
+              mountPath: {{ .Values.tmpVolume.mountPath }}
+          {{- end }}
+      {{- if .Values.tmpVolume.enabled }}
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: {{ .Values.tmpVolume.sizeLimit }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

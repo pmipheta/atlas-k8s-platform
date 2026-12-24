@@ -82,6 +82,28 @@ jobs:
           helm template atlas charts/atlas-incident-api --namespace atlas -f charts/atlas-incident-api/values-eks.yaml > /tmp/eks.yaml
           grep -q 'app.kubernetes.io/name: atlas-incident-api' /tmp/default.yaml
           grep -q '^kind: ServiceMonitor' /tmp/eks.yaml
+      - name: Validate restricted runtime role and migration hook wiring
+        run: |
+          helm lint charts/atlas-incident-api --strict -f tests/helm/runtime-role-values.yaml
+          helm template atlas charts/atlas-incident-api --namespace atlas -f tests/helm/runtime-role-values.yaml > /tmp/runtime-role.yaml
+          python -m pip install --quiet pyyaml==6.0.3
+          python - <<'PY'
+          import yaml
+          docs = [d for d in yaml.load_all(open('/tmp/runtime-role.yaml'), Loader=yaml.BaseLoader) if d]
+          deployment = next(d for d in docs if d['kind'] == 'Deployment')
+          runtime_env = {e['name']: e.get('value') for e in deployment['spec']['template']['spec']['containers'][0]['env']}
+          assert runtime_env['DATABASE_SECRET_ARN'].endswith('-Test01')
+          assert runtime_env['DATABASE_MIGRATE_ON_STARTUP'] == 'false'
+          assert 'DATABASE_ADMIN_SECRET_ARN' not in runtime_env
+          job = next(d for d in docs if d['kind'] == 'Job')
+          job_env = {e['name']: e.get('value') for e in job['spec']['template']['spec']['containers'][0]['env']}
+          assert job['spec']['template']['spec']['serviceAccountName'] == 'atlas-db-migrator'
+          assert job_env['DATABASE_ADMIN_SECRET_ARN'].startswith('arn:aws:secretsmanager:')
+          assert job_env['DATABASE_RUNTIME_SECRET_ARN'] == runtime_env['DATABASE_SECRET_ARN']
+          assert job_env['DATABASE_RUNTIME_ROLE'] == 'atlas_runtime'
+          assert 'pre-install' in job['metadata']['annotations']['helm.sh/hook']
+          print('Runtime Pod receives only runtime ARN; migration hook has separate admin identity')
+          PY
       - name: Kustomize render of GitOps observability configuration
         run: |
           mkdir -p /tmp/bin

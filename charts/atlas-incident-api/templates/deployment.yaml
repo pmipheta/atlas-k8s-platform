@@ -1,8 +1,8 @@
-{{- if and (eq .Values.store.backend "postgres") (not .Values.store.existingSecret) (not .Values.store.databaseSecretArn) }}
-{{- fail "PostgreSQL mode requires either store.existingSecret (legacy/local) or store.databaseSecretArn (Pod Identity)" }}
+{{- if and (eq .Values.store.backend "postgres") (not .Values.store.existingSecret) (not .Values.store.databaseSecretArn) (not .Values.store.runtimeSecretArn) }}
+{{- fail "PostgreSQL mode requires store.existingSecret, store.databaseSecretArn (legacy Pod Identity), or store.runtimeSecretArn (restricted Pod Identity)" }}
 {{- end }}
-{{- if and .Values.store.existingSecret .Values.store.databaseSecretArn }}
-{{- fail "store.existingSecret and store.databaseSecretArn are mutually exclusive" }}
+{{- if gt (len (list .Values.store.existingSecret .Values.store.databaseSecretArn .Values.store.runtimeSecretArn | compact)) 1 }}
+{{- fail "store.existingSecret, store.databaseSecretArn and store.runtimeSecretArn are mutually exclusive" }}
 {{- end }}
 apiVersion: apps/v1
 kind: Deployment
@@ -57,9 +57,16 @@ spec:
             - name: ATLAS_STORE_BACKEND
               value: {{ .Values.store.backend | quote }}
             {{- if eq .Values.store.backend "postgres" }}
-            {{- if .Values.store.databaseSecretArn }}
+            {{- if or .Values.store.databaseSecretArn .Values.store.runtimeSecretArn }}
             - name: DATABASE_SECRET_ARN
-              value: {{ .Values.store.databaseSecretArn | quote }}
+              value: {{ .Values.store.runtimeSecretArn | default .Values.store.databaseSecretArn | quote }}
+            {{- if .Values.store.runtimeSecretArn }}
+            - name: DATABASE_MIGRATE_ON_STARTUP
+              value: "false"
+            {{- else }}
+            - name: DATABASE_MIGRATE_ON_STARTUP
+              value: "true"
+            {{- end }}
             - name: DB_HOST
               value: {{ .Values.store.databaseHost | quote }}
             - name: DB_PORT

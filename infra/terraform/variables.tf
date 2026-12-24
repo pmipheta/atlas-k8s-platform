@@ -151,3 +151,20 @@ variable "atlas_app_service_account" {
   type        = string
   default     = "atlas-atlas-incident-api"
 }
+
+variable "atlas_migration_service_account" {
+  description = "Dedicated ServiceAccount for the short-lived database migration Job."
+  type        = string
+  default     = "atlas-db-migrator"
+}
+
+variable "atlas_runtime_db_username" {
+  description = "Restricted PostgreSQL runtime role created by db_migrate; must not be an RDS administrative account."
+  type        = string
+  default     = "atlas_runtime"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9_]{1,62}$", var.atlas_runtime_db_username)) && var.atlas_runtime_db_username != "atlas_admin"
+    error_message = "atlas_runtime_db_username must be a lowercase restricted role name and must not be atlas_admin."
+  }
+}

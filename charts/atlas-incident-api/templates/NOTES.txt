@@ -11,8 +11,16 @@ Then open another terminal and run:
   curl http://localhost:{{ .Values.service.port }}/metrics
 
 {{- if eq .Values.store.backend "postgres" }}
-{{- if .Values.store.databaseSecretArn }}
-This release uses PostgreSQL with AWS Secrets Manager ARN {{ .Values.store.databaseSecretArn }} through EKS Pod Identity and ServiceAccount {{ include "atlas-incident-api.serviceAccountName" . }}. No static database credential Secret is mounted by the chart. Replacing application Pods does not erase database records.
+{{- if .Values.store.runtimeSecretArn }}
+This release uses PostgreSQL with the restricted runtime credential ARN {{ .Values.store.runtimeSecretArn }} through EKS Pod Identity and ServiceAccount {{ include "atlas-incident-api.serviceAccountName" . }}. No static database credential Secret is mounted by the chart. Runtime startup migrations are disabled.
+{{- if .Values.databaseMigrations.enabled }}
+The pre-install/pre-upgrade migration Job uses separate ServiceAccount {{ .Values.databaseMigrations.serviceAccountName }} and the admin credential to run migrations and reapply runtime-role grants. Application Pods do not receive the admin secret ARN.
+{{- else }}
+The migration Job is disabled. Ensure schema migrations and runtime-role grants were applied separately before serving traffic.
+{{- end }}
+Replacing application Pods does not erase database records.
+{{- else if .Values.store.databaseSecretArn }}
+This release uses PostgreSQL with AWS Secrets Manager ARN {{ .Values.store.databaseSecretArn }} through EKS Pod Identity and ServiceAccount {{ include "atlas-incident-api.serviceAccountName" . }}. This is the legacy combined credential mode: the application Pod can read the RDS admin credential and run migrations at startup. No static database credential Secret is mounted by the chart. Replacing application Pods does not erase database records.
 {{- else }}
 This release uses the PostgreSQL backend through the existing Secret {{ .Values.store.existingSecret }}. Replacing application Pods does not erase database records. Durability depends on the database service, its backups and tested restores.
 {{- end }}

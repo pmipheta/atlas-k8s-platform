@@ -148,11 +148,25 @@ output "rds_master_user_secret_arn" {
 
 # Workload security workload identity outputs. Never includes credentials.
 output "atlas_app_secret_role_arn" {
-  description = "IAM role assumed via EKS Pod Identity by the Atlas application ServiceAccount."
+  description = "IAM role assumed via EKS Pod Identity by the Atlas application ServiceAccount; may read only the restricted runtime credential."
   value       = aws_iam_role.atlas_app_secret.arn
 }
 
 output "atlas_app_pod_identity_association_arn" {
   description = "EKS Pod Identity association for atlas/atlas-atlas-incident-api."
   value       = aws_eks_pod_identity_association.atlas_app.association_arn
+}
+output "atlas_runtime_db_secret_arn" {
+  description = "ARN of the generated restricted atlas_runtime credential for the serving Deployment. Not the password itself."
+  value       = aws_secretsmanager_secret.atlas_runtime_db.arn
+}
+
+output "atlas_db_migrator_role_arn" {
+  description = "IAM role assumed only by the short-lived database migration Job ServiceAccount."
+  value       = aws_iam_role.atlas_db_migrator.arn
+}
+
+output "atlas_db_migrator_pod_identity_association_arn" {
+  description = "EKS Pod Identity association for atlas/atlas-db-migrator."
+  value       = aws_eks_pod_identity_association.atlas_db_migrator.association_arn
 }

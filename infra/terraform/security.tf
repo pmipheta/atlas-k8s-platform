@@ -18,9 +18,10 @@ resource "aws_iam_role" "atlas_app_secret" {
   }
 }
 
-# Only the one RDS-managed database credential secret may be read.
+# The serving runtime may read only the restricted atlas_runtime credential.
+# It cannot read the RDS-managed master credential used by the migration job.
 resource "aws_iam_role_policy" "atlas_app_secret" {
-  name = "atlas-app-read-db-secret"
+  name = "atlas-app-read-runtime-db-secret"
   role = aws_iam_role.atlas_app_secret.id
 
   policy = jsonencode({
@@ -28,7 +29,7 @@ resource "aws_iam_role_policy" "atlas_app_secret" {
     Statement = [{
       Effect   = "Allow"
       Action   = ["secretsmanager:GetSecretValue"]
-      Resource = [aws_db_instance.atlas.master_user_secret[0].secret_arn]
+      Resource = [aws_secretsmanager_secret.atlas_runtime_db.arn]
     }]
   })
 }
@@ -103,4 +104,84 @@ resource "aws_vpc_endpoint" "secretsmanager" {
   }
 
   depends_on = [aws_vpc_security_group_ingress_rule.secretsmanager_from_eks]
+}
+
+# High-entropy password for the restricted atlas_runtime database role.
+# The generated value is sensitive Terraform state; remote state must be
+# encrypted and access-controlled in any persistent deployment.
+resource "random_password" "atlas_runtime_db" {
+  length           = 48
+  special          = false
+  override_special = ""
+}
+
+resource "aws_secretsmanager_secret" "atlas_runtime_db" {
+  name                    = "atlas-learning-postgres-runtime"
+  description             = "Restricted Atlas application PostgreSQL runtime credential"
+  recovery_window_in_days = 0
+
+  tags = {
+    Name = "atlas-learning-postgres-runtime"
+  }
+}
+
+resource "aws_secretsmanager_secret_version" "atlas_runtime_db" {
+  secret_id = aws_secretsmanager_secret.atlas_runtime_db.id
+  secret_string = jsonencode({
+    username = var.atlas_runtime_db_username
+    password = random_password.atlas_runtime_db.result
+  })
+}
+
+# Separate migration identity: only the short-lived migration Job uses this
+# role. It can read the RDS admin credential and the runtime credential so it
+# can run migrations, establish the runtime login and reapply grants.
+resource "aws_iam_role" "atlas_db_migrator" {
+  name = "${var.project_name}-atlas-db-migrator-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "pods.eks.amazonaws.com" }
+      Action    = ["sts:AssumeRole", "sts:TagSession"]
+    }]
+  })
+
+  tags = {
+    Name = "${local.eks_cluster_name}-atlas-db-migrator-role"
+  }
+}
+
+resource "aws_iam_role_policy" "atlas_db_migrator" {
+  name = "atlas-db-migrator-secrets"
+  role = aws_iam_role.atlas_db_migrator.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = ["secretsmanager:GetSecretValue"]
+      Resource = [
+        aws_db_instance.atlas.master_user_secret[0].secret_arn,
+        aws_secretsmanager_secret.atlas_runtime_db.arn,
+      ]
+    }]
+  })
+}
+
+resource "aws_eks_pod_identity_association" "atlas_db_migrator" {
+  cluster_name    = aws_eks_cluster.this.name
+  namespace       = var.atlas_app_namespace
+  service_account = var.atlas_migration_service_account
+  role_arn        = aws_iam_role.atlas_db_migrator.arn
+
+  tags = {
+    Name = "${local.eks_cluster_name}-atlas-db-migrator-pod-identity"
+  }
+
+  depends_on = [
+    aws_iam_role_policy.atlas_db_migrator,
+    aws_secretsmanager_secret_version.atlas_runtime_db,
+  ]
 }
