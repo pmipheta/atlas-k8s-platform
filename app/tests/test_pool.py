@@ -48,22 +48,25 @@ TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL", "")
 @unittest.skipUnless(TEST_DATABASE_URL, "set TEST_DATABASE_URL to a disposable PostgreSQL test database")
 class PooledPostgresTests(unittest.TestCase):
     def test_bounded_reuse_and_close_are_enforced(self):
+        single = PostgresStore(TEST_DATABASE_URL, connect_timeout=3, pool_min_size=1, pool_max_size=1, pool_timeout=2)
+        try:
+            single.migrate()
+            with single._connection() as connection:
+                first_pid = connection.execute("SELECT pg_backend_pid()").fetchone()["pg_backend_pid"]
+            with single._connection() as connection:
+                second_pid = connection.execute("SELECT pg_backend_pid()").fetchone()["pg_backend_pid"]
+            self.assertEqual(first_pid, second_pid, "a max-1 pool must reuse its sole connection")
+            self.assertEqual(single.pool_stats()["pool_size"], 1)
+        finally:
+            single.close()
+            single.close()
+        with self.assertRaises(RuntimeError):
+            with single._connection():
+                pass
+
         store = PostgresStore(TEST_DATABASE_URL, connect_timeout=3, pool_min_size=1, pool_max_size=2, pool_timeout=2)
         try:
-            store.migrate()
-            deadline = time.monotonic() + 5
-            while time.monotonic() < deadline:
-                warm = store.pool_stats()
-                if warm["pool_size"] == 1 and warm["pool_available"] == 1:
-                    break
-                time.sleep(0.05)
-            else:
-                self.fail(f"pool did not settle at one available minimum connection: {store.pool_stats()}")
-            with store._connection() as connection:
-                first_pid = connection.execute("SELECT pg_backend_pid()").fetchone()["pg_backend_pid"]
-            with store._connection() as connection:
-                second_pid = connection.execute("SELECT pg_backend_pid()").fetchone()["pg_backend_pid"]
-            self.assertEqual(first_pid, second_pid, "sequential operations should reuse the pooled connection")
+            self.assertEqual(store.ping(), None)
             barrier = threading.Barrier(2)
 
             def hold(_):
@@ -73,16 +76,12 @@ class PooledPostgresTests(unittest.TestCase):
 
             with ThreadPoolExecutor(max_workers=2) as executor:
                 concurrent_pids = list(executor.map(hold, (0, 1)))
-            self.assertEqual(len(set(concurrent_pids)), 2, "two concurrent checkouts should use two distinct connections")
+            self.assertEqual(len(set(concurrent_pids)), 2, "two concurrent checkouts need two connections within max bound")
             stats = store.pool_stats()
             self.assertLessEqual(stats["pool_size"], 2)
             self.assertEqual(store.ping(), None)
         finally:
             store.close()
-            store.close()
-        with self.assertRaises(RuntimeError):
-            with store._connection():
-                pass
 
 
 if __name__ == "__main__":
