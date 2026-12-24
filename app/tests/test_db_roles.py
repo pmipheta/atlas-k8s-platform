@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from urllib.parse import quote, urlsplit, urlunsplit
 
 import psycopg
-from psycopg import errors
+from psycopg import errors, sql
 
 from atlas_incident.db_roles import (
     migrate_then_provision_runtime_role,
@@ -25,12 +25,13 @@ ROLE = "atlas_test_runtime"
 PASSWORD = "AtlasTestOnlyRuntimePassword-2026-strong"
 
 
-def dsn_for(username: str, password: str) -> str:
+def dsn_for(username: str, password: str, database: str | None = None) -> str:
     parsed = urlsplit(TEST_DATABASE_URL)
     host = parsed.hostname or "127.0.0.1"
     port = parsed.port or 5432
     netloc = f"{quote(username, safe='')}:{quote(password, safe='')}@{host}:{port}"
-    return urlunsplit((parsed.scheme, netloc, parsed.path, parsed.query, ""))
+    path = "/" + database if database else parsed.path
+    return urlunsplit((parsed.scheme, netloc, path, parsed.query, ""))
 
 
 class RoleValidationTests(unittest.TestCase):
@@ -145,3 +146,77 @@ class RuntimeRolePostgresTests(unittest.TestCase):
                 self.assertEqual(connection.execute("SELECT current_user").fetchone()[0], ROLE)
         finally:
             provision_runtime_role(self.admin_dsn, password=PASSWORD, role=ROLE, connect_timeout=3)
+
+@unittest.skipUnless(TEST_DATABASE_URL, "set TEST_DATABASE_URL to a disposable PostgreSQL test database")
+class RdsLikeProvisionerTests(unittest.TestCase):
+    """A database owner with CREATEROLE but not SUPERUSER, like RDS master.
+
+    Regression for real RDS: retrying provision_runtime_role must not issue
+    ALTER ROLE NOSUPERUSER/NOBYPASSRLS/NOREPLICATION, which only a true
+    PostgreSQL superuser may set. The first call creates the role; this also
+    covers a second idempotent call through a non-superuser account.
+    """
+
+    MASTER = "atlas_test_rds_owner"
+    MASTER_PASSWORD = "AtlasTestOnlyRdsOwnerPassword-2026"
+    RUNTIME = "atlas_test_managed_runtime"
+    DATABASE = "atlas_rdspriv_test"
+
+    @classmethod
+    def setUpClass(cls):
+        with psycopg.connect(TEST_DATABASE_URL, autocommit=True, connect_timeout=3) as admin:
+            admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(cls.DATABASE)))
+            admin.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(cls.RUNTIME)))
+            admin.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(cls.MASTER)))
+            admin.execute(sql.SQL("CREATE ROLE {} LOGIN CREATEROLE PASSWORD {}").format(sql.Identifier(cls.MASTER), sql.Literal(cls.MASTER_PASSWORD)))
+            admin.execute(sql.SQL("CREATE DATABASE {} OWNER {}").format(sql.Identifier(cls.DATABASE), sql.Identifier(cls.MASTER)))
+        cls.provisioner_dsn = dsn_for(cls.MASTER, cls.MASTER_PASSWORD, cls.DATABASE)
+        cls.runtime_dsn = dsn_for(cls.RUNTIME, PASSWORD, cls.DATABASE)
+        migrate_then_provision_runtime_role(cls.provisioner_dsn, password=PASSWORD, role=cls.RUNTIME, connect_timeout=3)
+        # Had this been a true superuser, the old ALTER ROLE ... NOSUPERUSER bug would pass CI.
+        with psycopg.connect(cls.provisioner_dsn, connect_timeout=3) as connection:
+            attrs = connection.execute(
+                "SELECT rolsuper, rolcreatedb, rolcreaterole, rolinherit, rolreplication, rolbypassrls FROM pg_roles WHERE rolname=%s",
+                (cls.RUNTIME,),
+            ).fetchone()
+            self_note = connection.execute("SELECT current_setting('is_superuser')").fetchone()[0]
+        assert attrs == (False, False, False, False, False, False), attrs
+        assert self_note == "off", "test provisioner must not be a PostgreSQL superuser"
+        # Idempotent rerun through the RDS-like non-superuser account.
+        migrate_then_provision_runtime_role(cls.provisioner_dsn, password=PASSWORD, role=cls.RUNTIME, connect_timeout=3)
+
+    @classmethod
+    def tearDownClass(cls):
+        with psycopg.connect(TEST_DATABASE_URL, autocommit=True, connect_timeout=3) as admin:
+            admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(cls.DATABASE)))
+            admin.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(cls.RUNTIME)))
+            admin.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(cls.MASTER)))
+
+    def test_restricted_runtime_works_after_idempotent_non_superuser_provisioning(self):
+        runtime = PostgresStore(self.runtime_dsn, connect_timeout=3)
+        runtime.create_service(Service("orders", "Orders API", "", T0))
+        incident = Incident(id="inc_orders", service_id="orders", title="Orders delayed", severity=Severity.SEV2, status=Status.INVESTIGATING, created_at=T0, updated_at=T0, updates=[IncidentUpdate(Status.INVESTIGATING, "Opened", T0)])
+        runtime.create_incident(incident)
+        updated = runtime.add_incident_update("inc_orders", IncidentUpdate(Status.IDENTIFIED, "Queue found", T0))
+        self.assertEqual(updated.status, Status.IDENTIFIED)
+        with psycopg.connect(self.runtime_dsn, autocommit=True, connect_timeout=3) as connection:
+            with self.assertRaises(errors.InsufficientPrivilege):
+                connection.execute("CREATE TABLE runtime_forbidden (id integer)")
+            with self.assertRaises(errors.InsufficientPrivilege):
+                connection.execute("TRUNCATE incidents")
+
+    def test_existing_privileged_role_is_rejected_without_modifying_it(self):
+        # Use a role carrying CREATEDB; safe provisioning must fail closed and
+        # must not attempt superuser-only ALTER clauses or rotate its password.
+        unsafe_role = "atlas_test_privileged_existing"
+        # Only the test's real superuser fixture may create a deliberately
+        # privileged role; production migrations never receive that privilege.
+        with psycopg.connect(TEST_DATABASE_URL, autocommit=True, connect_timeout=3) as superuser:
+            superuser.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(unsafe_role)))
+            superuser.execute(sql.SQL("CREATE ROLE {} LOGIN CREATEDB PASSWORD {}").format(sql.Identifier(unsafe_role), sql.Literal("AtlasTestOnlyUnsafeRolePassword-2026")))
+        try:
+            with self.assertRaisesRegex(RuntimeError, "CREATEDB"):
+                provision_runtime_role(self.provisioner_dsn, password=PASSWORD, role=unsafe_role, connect_timeout=3)
+        finally:
+            with psycopg.connect(TEST_DATABASE_URL, autocommit=True, connect_timeout=3) as superuser:
+                superuser.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(unsafe_role)))
