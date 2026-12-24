@@ -2,9 +2,9 @@
 
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
-from atlas_incident.__main__ import load_config
+from atlas_incident.__main__ import Config, build_store, load_config
 
 
 class ConfigurationTests(unittest.TestCase):
@@ -40,6 +40,23 @@ class ConfigurationTests(unittest.TestCase):
             with self.subTest(env=env), patch.dict(os.environ, env, clear=True):
                 with self.assertRaises(ValueError):
                     load_config()
+
+    def test_runtime_can_disable_startup_migrations(self):
+        with patch.dict(os.environ, {"ATLAS_STORE_BACKEND": "postgres", "DATABASE_URL": "postgresql://runtime:local@db.example/atlas", "DATABASE_MIGRATE_ON_STARTUP": "false"}, clear=True):
+            config = load_config()
+        self.assertFalse(config.database_migrate_on_startup)
+        self.assertNotIn("local@", repr(config))
+        with patch.dict(os.environ, {"DATABASE_MIGRATE_ON_STARTUP": "sometimes"}, clear=True):
+            with self.assertRaisesRegex(ValueError, "DATABASE_MIGRATE_ON_STARTUP"):
+                load_config()
+
+    def test_build_store_migrates_only_when_enabled(self):
+        for enabled in (True, False):
+            with self.subTest(enabled=enabled), patch("atlas_incident.postgres.PostgresStore") as store_cls:
+                config = Config(port=8080, shutdown_timeout=10, store_backend="postgres", database_url="postgresql://runtime:local@db.example/atlas", database_migrate_on_startup=enabled, db_connect_timeout=3)
+                store = build_store(config)
+                self.assertIs(store, store_cls.return_value)
+                self.assertEqual(store.migrate.called, enabled)
 
     def test_invalid_backend_and_timeouts_are_rejected(self):
         for values, message in [
