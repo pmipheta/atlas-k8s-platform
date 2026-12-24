@@ -91,7 +91,7 @@ The application exposes Prometheus-format metrics at `/metrics`. On branch `feat
 | Security | EKS Pod Identity, least-privilege IAM, Kyverno CEL admission policies |
 | Delivery | GitHub, Argo CD, Helm |
 | Infrastructure | Terraform 1.17.3, AWS provider 6.x |
-| Observability | Application Prometheus metrics; kube-prometheus-stack configuration being prepared |
+| Observability | Application Prometheus metrics; verified kube-prometheus-stack configuration on branch |
 
 ## Current environment state
 
@@ -154,11 +154,12 @@ Changes are developed on feature branches and proposed through pull requests. Th
 
 ## Known limitations
 
-- Database access still uses the RDS-managed master credential. A restricted runtime database role is not implemented yet.
-- Argo CD and Kyverno are installed only during timed verification sessions; the platform does not run continuously.
+- The REST API itself has no end-user authentication; any deployed public ingress must enforce application authentication before exposing API or UI routes. A private authenticated frontend is being added separately from the verified API.
+- Argo CD, Kyverno, observability and autoscaling controllers are installed only during timed verification sessions; the platform does not run continuously.
 - Latency histograms and end-to-end tracing are not implemented; current application metrics cover request counts by route/status and incident counts.
-- No autoscaling, progressive delivery, high availability, chaos testing or public user interface yet.
-- RDS is Single-AZ with one-day backups in this cost-controlled configuration.
+- RDS is Single-AZ with one-day backups in the base cost-controlled configuration. Opt-in high-availability, disruption budgets, zone spreading and failure testing are still to be completed.
+- No public or authenticated ingress and no browser user interface are implemented yet.
+- The database store opens one connection per operation; connection pooling and load-tested RDS sizing remain to be completed.
 - The values file for a timed deployment contains non-secret identifiers for that session's RDS instance and must be regenerated for a later session.
 
 ## Documentation
@@ -174,7 +175,7 @@ Changes are developed on feature branches and proposed through pull requests. Th
 - [Authentic Prometheus and Grafana screenshots](docs/observability-screenshots.md)
 - [Security hardening and CI (verified live on branch; PR under review)](docs/hardening-ci.md)
 - [Hardening live verification and cleanup](docs/hardening-verification.md)
-- [Autoscaling and load testing — in progress on branch](docs/autoscaling.md)
+- [Autoscaling and load testing — verified live and cleaned up](docs/autoscaling.md)
 - [Terraform infrastructure](infra/terraform/README.md)
 - [Application guide](app/README.md)
 - [Helm chart guide](charts/atlas-incident-api/README.md)
