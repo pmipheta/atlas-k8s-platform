@@ -1,0 +1,59 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: atlas-loadtest
+  namespace: atlas
+  labels:
+    app.kubernetes.io/name: atlas-loadtest
+    app.kubernetes.io/part-of: atlas
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 420
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: atlas-loadtest
+        app.kubernetes.io/part-of: atlas
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: loadtest
+          image: 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api:v0.6.1-arm64
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-B", "/loadtest/atlas_load.py"]
+          args: ["--base-url", "http://atlas-atlas-incident-api", "--workers", "24", "--duration", "240"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: script
+              mountPath: /loadtest
+              readOnly: true
+      volumes:
+        - name: script
+          configMap:
+            name: atlas-load-script
+            items:
+              - key: atlas_load.py
+                path: atlas_load.py

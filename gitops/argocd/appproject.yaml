@@ -28,3 +28,5 @@ spec:
       kind: ServiceMonitor
     - group: batch
       kind: Job
+    - group: autoscaling
+      kind: HorizontalPodAutoscaler

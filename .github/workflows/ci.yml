@@ -103,6 +103,10 @@ jobs:
           assert job_env['DATABASE_RUNTIME_ROLE'] == 'atlas_runtime'
           assert 'pre-install' in job['metadata']['annotations']['helm.sh/hook']
           assert any(d['kind'] == 'ServiceMonitor' for d in docs)
+          assert any(d['kind'] == 'HorizontalPodAutoscaler' for d in docs)
+          hpa = next(d for d in docs if d['kind'] == 'HorizontalPodAutoscaler')
+          assert hpa['spec']['minReplicas'] == '1' and hpa['spec']['maxReplicas'] == '4'
+          assert 'replicas' not in deployment['spec'], 'HPA-owned Deployment must omit fixed replicas'
           print('Runtime Pod receives only runtime ARN; migration hook has separate admin identity')
           PY
       - name: Kustomize render of GitOps observability configuration
@@ -113,6 +117,11 @@ jobs:
           /tmp/bin/kustomize build observability/manifests > /tmp/observability.yaml
           grep -q 'atlas-grafana-dashboard' /tmp/observability.yaml
           grep -q 'kind: PrometheusRule' /tmp/observability.yaml
+      - name: Render in-cluster load generator manifests
+        run: |
+          /tmp/bin/kustomize build loadtest > /tmp/loadtest.yaml
+          grep -q '^kind: Job' /tmp/loadtest.yaml
+          grep -q 'atlas-load-script' /tmp/loadtest.yaml
 
   infrastructure-validation:
     name: Terraform formatting and validation

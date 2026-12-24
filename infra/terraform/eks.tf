@@ -163,3 +163,19 @@ resource "aws_eks_node_group" "general" {
     }
   }
 }
+
+# Kubernetes resource metrics provider for HorizontalPodAutoscaler CPU targets.
+# EKS manages the metrics-server Deployment/RBAC in kube-system; no public
+# ingress or additional IAM role is required for this add-on.
+resource "aws_eks_addon" "metrics_server" {
+  cluster_name                = aws_eks_cluster.this.name
+  addon_name                  = "metrics-server"
+  resolve_conflicts_on_create = "OVERWRITE"
+  resolve_conflicts_on_update = "OVERWRITE"
+
+  tags = {
+    Name = "${local.eks_cluster_name}-metrics-server"
+  }
+
+  depends_on = [aws_eks_node_group.general]
+}

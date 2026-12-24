@@ -71,6 +71,10 @@ Evidence: [GitOps verification and cleanup](docs/gitops-verification.md) · [Git
 
 Database migrations and role provisioning now run under a separate migration Pod Identity role. The serving Deployment uses only a generated restricted `atlas_runtime` credential, with no startup migrations. Verified live on RDS: TLS, least-privilege table grants, denial of DDL/DELETE/ledger/role administration, denial of the master secret to the runtime Pod, and normal service/incident lifecycle traffic. CI runs application/PostgreSQL tests, Kyverno policies, Helm/Kustomize, Terraform and secret scanning. See [hardening notes](docs/hardening-ci.md) and [live verification](docs/hardening-verification.md).
 
+### Autoscaling and load testing — in progress on branch
+
+Chart0.6.0 adds an optional CPU-based HorizontalPodAutoscaler and an in-cluster, standard-library load generator using the approved image. Metrics-server is added as an EKS managed add-on in the branch configuration. Local rendering, Kyverno compliance and a memory-mode loadtest smoke run passed; live HPA scale-out and scale-down are not yet verified. See [autoscaling design and approval-gated verification](docs/autoscaling.md).
+
 ### Observability
 
 The application exposes Prometheus-format metrics at `/metrics`. On branch `feature/observability`, a tuned kube-prometheus-stack deployment was verified live: Prometheus scraped Atlas metrics, Grafana provisioned the seven-panel Atlas API Overview dashboard, and all four alert rules evaluated. The verification environment was destroyed afterward. See [observability design](docs/observability.md) and [live verification](docs/observability-verification.md).
@@ -170,6 +174,7 @@ Changes are developed on feature branches and proposed through pull requests. Th
 - [Authentic Prometheus and Grafana screenshots](docs/observability-screenshots.md)
 - [Security hardening and CI (verified live on branch; PR under review)](docs/hardening-ci.md)
 - [Hardening live verification and cleanup](docs/hardening-verification.md)
+- [Autoscaling and load testing — in progress on branch](docs/autoscaling.md)
 - [Terraform infrastructure](infra/terraform/README.md)
 - [Application guide](app/README.md)
 - [Helm chart guide](charts/atlas-incident-api/README.md)
