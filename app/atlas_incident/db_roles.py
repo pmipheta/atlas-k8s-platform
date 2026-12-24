@@ -96,14 +96,35 @@ def provision_runtime_role(
     secret_literal = sql.Literal(password)
 
     with psycopg.connect(admin_dsn, connect_timeout=connect_timeout) as connection:
-        exists = connection.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role,)).fetchone() is not None
-        keyword = "ALTER ROLE" if exists else "CREATE ROLE"
-        connection.execute(
-            sql.SQL(
-                keyword + " {} WITH LOGIN PASSWORD {} NOSUPERUSER NOCREATEDB NOCREATEROLE "
-                "NOINHERIT NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 20"
-            ).format(role_ident, secret_literal)
-        )
+        existing = connection.execute(
+            "SELECT rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls "
+            "FROM pg_roles WHERE rolname = %s",
+            (role,),
+        ).fetchone()
+        if existing is None:
+            connection.execute(
+                sql.SQL(
+                    "CREATE ROLE {} WITH LOGIN PASSWORD {} NOSUPERUSER NOCREATEDB NOCREATEROLE "
+                    "NOINHERIT NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 20"
+                ).format(role_ident, secret_literal)
+            )
+        else:
+            # RDS master/rds_superuser is not a true SUPERUSER. PostgreSQL
+            # rejects ALTER ROLE NOSUPERUSER even when the role is already
+            # non-superuser; NOBYPASSRLS/NOREPLICATION are likewise managed by
+            # superusers. Verify those attributes fail-closed and never try to
+            # adopt an existing privileged role. Password, LOGIN and NOINHERIT
+            # rotation are permitted for a role administered by this account.
+            unsafe = [name for name, value in zip(
+                ("SUPERUSER", "CREATEDB", "CREATEROLE", "REPLICATION", "BYPASSRLS"), existing
+            ) if value]
+            if unsafe:
+                raise RuntimeError("existing runtime role has unsafe attributes: " + ", ".join(unsafe))
+            connection.execute(
+                sql.SQL(
+                    "ALTER ROLE {} WITH LOGIN PASSWORD {} NOINHERIT CONNECTION LIMIT 20"
+                ).format(role_ident, secret_literal)
+            )
         _apply_runtime_privileges(connection, role=role)
 
 

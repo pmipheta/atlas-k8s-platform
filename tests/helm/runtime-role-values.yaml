@@ -1,7 +1,7 @@
 # Offline chart validation fixture. Dummy ARNs are not deployed credentials.
 image:
   repository: 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api
-  tag: v0.6.0-arm64
+  tag: v0.6.1-arm64
   pullPolicy: IfNotPresent
 replicaCount: 1
 store:
