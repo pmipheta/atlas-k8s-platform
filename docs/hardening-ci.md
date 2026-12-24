@@ -1,6 +1,6 @@
 # Security hardening and CI
 
-Status: **in progress on branch feature/security-ci (stacked on feature/observability).** Database role primitives, migration CLI, tests and CI are implemented and CI passed. Helm/Terraform wiring for the separate runtime secret and migration Job is not implemented yet; the current platform chart still uses the RDS-managed master credential. No claim of live database least privilege is made yet.
+Status: **implemented locally and in CI on branch feature/security-ci (stacked on feature/observability); live RDS verification and a new v0.6.0 application image are pending.** Database role primitives, migration CLI, Helm/Terraform wiring, tests and CI are implemented. The committed EKS values still document the prior master-credential session and must be refreshed to the new runtime-secret mode for a future approved session. No claim of live database least privilege is made yet.
 
 ## Implemented in this slice
 
@@ -50,15 +50,38 @@ Local Windows verification:48 tests discovered;35 passed and13 PostgreSQL tests 
 
 Pinned release URLs returned HTTP200. Local Gitleaks scanned42 commits and found no leaks. Dependabot weekly update configuration covers pip, GitHub Actions, Terraform and Docker.
 
-### CI result
+### CI results
 
-Push/PR run for commit db956ba: workflow run51626331238 completed **success**. All five jobs succeeded: Application tests and PostgreSQL privileges, Kyverno admission policy tests, Helm and Kustomize validation, Terraform formatting and validation, and Secret scan. The application job ran the real PostgreSQL service and the new role tests; no Windows sandbox limitation applied on Ubuntu.
+- Initial role/CI commit db956ba: workflow run51626331238 completed **success**, all five jobs.
+- Documentation commit eadcc26: workflow run51626637561 completed **success**, all five jobs.
+- Runtime-role wiring commit c2c764a: workflow run51631260641 completed **success**, all five jobs. Helm job rendered runtime mode and asserted Deployment gets only runtime ARN with migrations false, while migration hook gets separate admin/runtime ARNs and identity. Application job ran the real PostgreSQL service and role tests. Local Gitleaks8.28.0 scanned the branch history with no leaks.
+
+## Terraform and Helm wiring implemented
+
+### Terraform
+
+- Pins hashicorp/random~>3.7 (lock selects3.9.1) alongside AWS provider.
+- random_password generates a48-character runtime password, stored only in the encrypted AWS Secrets Manager secret atlas-learning-postgres-runtime and Terraform state. The state is local/ignored and must be encrypted/access-controlled in a persistent deployment.
+- Runtime application IAM role policy now allows secretsmanager:GetSecretValue only on the generated runtime secret ARN, not on the RDS-managed master ARN.
+- Separate atlas_db_migrator Pod Identity role allows GetSecretValue only on the RDS master secret and runtime secret. The sole association uses namespace atlas and ServiceAccount atlas-db-migrator. The normal application role has no association for that account.
+- Outputs expose only secret/role/association ARNs, never passwords.
+- Runtime secret recovery window is0 for disposable timed cleanup. Terraform fmt/validate passed after downloading the pinned random provider.
+
+### Helm chart0.5.0 / application0.6.0
+
+- store.runtimeSecretArn is a third mutually exclusive PostgreSQL credential mode alongside legacy static Secret and combined databaseSecretArn.
+- In runtime mode the serving Deployment receives only the runtime ARN, sets DATABASE_MIGRATE_ON_STARTUP=false, keeps its non-root/read-only filesystem contract, and has NetworkPolicy egress only for private Secrets Manager endpoint, DNS, Pod Identity Agent and RDS.
+- Opt-in databaseMigrations.enabled creates a dedicated atlas-db-migrator ServiceAccount (hook-weight-10) and a pre-install/pre-upgrade Job (hook-weight-5). Hook Job uses image atlas-api:v0.6.0-arm64, command python -m atlas_incident.db_migrate, read-only non-root security context, bounded backoff/deadline/TTL, separate migration ServiceAccount, no token automount, and admin plus runtime ARNs only in this Job.
+- Missing runtime/admin ARN or conflicting credential modes fail schema/template validation. Legacy modes retain prior behavior for backward compatibility.
+- Argo AppProject now allows only namespaced batch/Job in addition to existing resources; ServiceAccount was already allowed.
+- Offline: strict Helm lint passed for default, legacy EKS and runtime modes. Runtime render parsed: Deployment has runtime ARN and migrations false, no admin ARN; hook Job has admin+runtime ARNs and migration role; legacy Deployment still uses old mode and no hook.
+- Migration Pod template extracted from rendered Job passed all four Kyverno policies (4 pass,0 fail). It carries the app labels, so the chart default-deny NetworkPolicy selects it and permits only the same required egress; migration Pod has no ingress requirement.
 
 ## Remaining work before hardening is complete
 
-1. Terraform: create runtime credential secret (high-entropy generated password) and scoped IAM policy for runtime only; separate migration Pod Identity role/service account permission allowing master plus runtime secrets; association for atlas-db-migrator.
-2. Helm: opt-in Helm pre-install/pre-upgrade migration hook Job using the app image, migration ServiceAccount and migration env; runtime Deployment consumes only runtimeSecretArn and sets DATABASE_MIGRATE_ON_STARTUP=false. Update schema/NOTES/tests. Preserve existing modes for backward compatibility until tested.
-3. Test rendered chart modes, migration Job idempotency, and wrong-credentials fail safely.
+1. Completed above: Terraform secret, runtime-only runtime IAM policy, separate migration role and Pod Identity association.
+2. Completed above: opt-in Helm migration hook, dedicated ServiceAccount, runtime-only Deployment environment, schema/NOTES and offline credential-separation checks.
+3. Completed offline: rendered modes and negative validation passed; live migration Job idempotency on RDS still belongs to the approved timed test.
 4. Obtain fresh explicit timed AWS approval, build/publish new image containing migration module, apply, verify migrations/admin occur separately, runtime Pod Identity cannot read master secret, runtime SQL denials hold on RDS, then cleanup/inventory/Billing.
 5. Add dependency/image vulnerability scanning and configure required GitHub checks/branch protection if desired.
 6. Update README/docs and mark PR #2 ready only after review and evidence. Keep main untouched until PRs are approved and merged.
