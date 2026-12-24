@@ -1,5 +1,7 @@
 # Atlas Kubernetes Platform
 
+[![Continuous Integration](https://github.com/pmipheta/atlas-k8s-platform/actions/workflows/ci.yml/badge.svg?branch=feature%2Fsecurity-ci)](https://github.com/pmipheta/atlas-k8s-platform/actions/workflows/ci.yml)
+
 Atlas is a small, cost-controlled cloud platform for tracking service incidents. It is a personal portfolio project built to demonstrate practical AWS, Kubernetes, platform security, GitOps and observability skills.
 
 It is not a commercial production service. The design choices, evidence and remaining limitations are documented explicitly.
@@ -162,6 +164,7 @@ Changes are developed on feature branches and proposed through pull requests. Th
 - [Observability design](docs/observability.md)
 - [Observability live verification](docs/observability-verification.md)
 - [Authentic Prometheus and Grafana screenshots](docs/observability-screenshots.md)
+- [Security hardening and CI (in progress on branch)](docs/hardening-ci.md)
 - [Terraform infrastructure](infra/terraform/README.md)
 - [Application guide](app/README.md)
 - [Helm chart guide](charts/atlas-incident-api/README.md)

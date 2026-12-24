@@ -112,7 +112,7 @@ jobs:
         working-directory: infra/terraform
 
   secret-scan:
-    name: Secret scan of pull request changes
+    name: Secret scan of repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
