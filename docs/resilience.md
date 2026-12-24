@@ -17,7 +17,8 @@ Status: **implemented and validated locally on branch feature/resilience-ui (sta
 - Pool config tests reject bad min/max/timeout, parse overrides and ensure auth config requires an ARN when enabled.
 - Terraform format and validation passed with multi_az variable, generated UI login secret and optional AWS LBC identity.
 - Helm strict lint and full fixture render passed with pool env,zone spread,PDB,autoscaling,auth secret and ingress. Render has no inline script and app auth is mandatory when ingress enabled.
-- CI runs real PostgreSQL pool integration: same backend pid reused sequentially,two distinct pids under concurrent checkouts,pool size<=configured max,close idempotent and closed checkout rejected.
+- CI runs real PostgreSQL pool integration: same backend pid reused sequentially with max1,two distinct pids under concurrent checkouts with max2,pool size<=configured max,close idempotent and closed checkout rejected. GitHub Actions pull_request run51659092248 for commit0191cd9 completed **all five jobs successfully**,including these tests and Helm ingress/resilience assertions.
+- Local `atlas-api:v0.7.0-local-arm64` image built successfully with pinned psycopg-pool3.3.4 installed from requirements; not pushed to ECR and no AWS resources created for this branch.
 
 ## Proposed live resilience verification — fresh approval required
 
