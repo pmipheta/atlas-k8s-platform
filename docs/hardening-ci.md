@@ -55,6 +55,7 @@ Pinned release URLs returned HTTP200. Local Gitleaks scanned42 commits and found
 - Initial role/CI commit db956ba: workflow run51626331238 completed **success**, all five jobs.
 - Documentation commit eadcc26: workflow run51626637561 completed **success**, all five jobs.
 - Runtime-role wiring commit c2c764a: workflow run51631260641 completed **success**, all five jobs. Helm job rendered runtime mode and asserted Deployment gets only runtime ARN with migrations false, while migration hook gets separate admin/runtime ARNs and identity. Application job ran the real PostgreSQL service and role tests. Local Gitleaks8.28.0 scanned the branch history with no leaks.
+- Live-hardening fix and regression commits8dbdc60/a5faff8 led to a Helm assertion failure because tracked session values had correctly moved to runtime mode without ServiceMonitor. CI was corrected to validate the ServiceMonitor-enabled fixture separately. Final commit c800738: run51645537060 **completed all five jobs successfully**, including RdsLikeProvisionerTests with a real non-superuser owner and unsafe privileged role rejection.
 
 ## Terraform and Helm wiring implemented
 
