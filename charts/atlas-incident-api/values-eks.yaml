@@ -44,7 +44,7 @@ store:
   awsRegion: ap-southeast-2
 databaseMigrations:
   enabled: true
-  adminSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:rds!db-6ed6b00b-7800-47d8-a4ab-2c74cd75dc54-Jz5Yny
+  adminSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:rds!db-f0b65254-9621-44d3-a9fb-517fae8b5868-JGJdGg
 networkPolicies:
   enabled: true
   allowAwsApiEgress: true
