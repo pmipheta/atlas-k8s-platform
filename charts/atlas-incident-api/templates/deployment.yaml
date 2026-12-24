@@ -4,6 +4,15 @@
 {{- if gt (len (list .Values.store.existingSecret .Values.store.databaseSecretArn .Values.store.runtimeSecretArn | compact)) 1 }}
 {{- fail "store.existingSecret, store.databaseSecretArn and store.runtimeSecretArn are mutually exclusive" }}
 {{- end }}
+{{- if and .Values.auth.enabled (not .Values.auth.secretArn) }}
+{{- fail "auth.secretArn is required when auth.enabled=true" }}
+{{- end }}
+{{- if and .Values.auth.enabled (not .Values.store.runtimeSecretArn) }}
+{{- fail "auth.enabled requires store.runtimeSecretArn so Pod Identity can resolve the UI credential" }}
+{{- end }}
+{{- if and .Values.auth.secretArn (not .Values.auth.enabled) }}
+{{- fail "set auth.enabled=true when auth.secretArn is provided" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -35,6 +44,18 @@ spec:
       serviceAccountName: {{ include "atlas-incident-api.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      {{- if .Values.topologySpread.enabled }}
+      {{- if or (lt (int .Values.topologySpread.maxSkew) 1) (not (has .Values.topologySpread.whenUnsatisfiable (list "DoNotSchedule" "ScheduleAnyway"))) }}
+      {{- fail "topologySpread requires maxSkew >= 1 and whenUnsatisfiable DoNotSchedule or ScheduleAnyway" }}
+      {{- end }}
+      topologySpreadConstraints:
+        - maxSkew: {{ .Values.topologySpread.maxSkew }}
+          topologyKey: {{ .Values.topologySpread.topologyKey }}
+          whenUnsatisfiable: {{ .Values.topologySpread.whenUnsatisfiable }}
+          labelSelector:
+            matchLabels:
+              {{- include "atlas-incident-api.selectorLabels" . | nindent 14 }}
+      {{- end }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
@@ -58,6 +79,12 @@ spec:
               value: {{ .Chart.AppVersion | quote }}
             - name: ATLAS_STORE_BACKEND
               value: {{ .Values.store.backend | quote }}
+            - name: ATLAS_AUTH_REQUIRED
+              value: {{ .Values.auth.enabled | quote }}
+            {{- if .Values.auth.enabled }}
+            - name: ATLAS_AUTH_SECRET_ARN
+              value: {{ .Values.auth.secretArn | quote }}
+            {{- end }}
             {{- if eq .Values.store.backend "postgres" }}
             {{- if or .Values.store.databaseSecretArn .Values.store.runtimeSecretArn }}
             - name: DATABASE_SECRET_ARN
@@ -89,6 +116,12 @@ spec:
             {{- end }}
             - name: DB_CONNECT_TIMEOUT
               value: "5"
+            - name: DB_POOL_MIN_SIZE
+              value: {{ .Values.databasePool.minSize | quote }}
+            - name: DB_POOL_MAX_SIZE
+              value: {{ .Values.databasePool.maxSize | quote }}
+            - name: DB_POOL_TIMEOUT
+              value: {{ .Values.databasePool.timeoutSeconds | quote }}
           startupProbe:
             httpGet:
               path: /healthz

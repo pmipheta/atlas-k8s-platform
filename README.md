@@ -75,6 +75,10 @@ Database migrations and role provisioning now run under a separate migration Pod
 
 Chart0.6.0 adds an optional CPU-based HorizontalPodAutoscaler and an in-cluster, standard-library load generator using the approved image. EKS managed metrics-server supplied live CPU metrics. Approved verified run: HPA scaled **1→3→4→1** replicas, Argo stayed Synced/Healthy, and **7,726/7,726 requests succeeded** with zero HTTP/transport errors while CPU reached480%. Latency rose under deliberate saturation: p50 **584.71ms**, p95 **1913.76ms**, p99 **2945.13ms**, max4618.51ms. All paid resources are destroyed and independently verified clean. See [autoscaling verification](docs/autoscaling.md).
 
+### Resilience and authenticated ingress/frontend — implemented locally, live verification awaiting approval
+
+New branch work adds bounded PostgreSQL pooling, Multi-AZ RDS option, zone topology spread, PodDisruptionBudget, an authenticated operator console (`/ui`) with constant-time Basic auth over required HTTPS, and opt-in AWS ALB ingress with certificate, source-IP allowlist and subnet-scoped NetworkPolicy. Tests and static validation pass; **live failure testing and public HTTPS verification are not complete**. See [resilience plan](docs/resilience.md) and [ingress/frontend design](docs/ingress.md).
+
 ### Observability
 
 The application exposes Prometheus-format metrics at `/metrics`. On branch `feature/observability`, a tuned kube-prometheus-stack deployment was verified live: Prometheus scraped Atlas metrics, Grafana provisioned the seven-panel Atlas API Overview dashboard, and all four alert rules evaluated. The verification environment was destroyed afterward. See [observability design](docs/observability.md) and [live verification](docs/observability-verification.md).
@@ -154,12 +158,12 @@ Changes are developed on feature branches and proposed through pull requests. Th
 
 ## Known limitations
 
-- The REST API itself has no end-user authentication; any deployed public ingress must enforce application authentication before exposing API or UI routes. A private authenticated frontend is being added separately from the verified API.
+- New app source includes optional HTTP Basic authentication and a static `/ui` console. Auth is disabled in the default local memory profile and mandatory when ingress is enabled. Credentials are single shared Basic auth,not enterprise SSO/OIDC; the temporary ingress certificate is self-signed and not publicly trusted.
 - Argo CD, Kyverno, observability and autoscaling controllers are installed only during timed verification sessions; the platform does not run continuously.
 - Latency histograms and end-to-end tracing are not implemented; current application metrics cover request counts by route/status and incident counts.
-- RDS is Single-AZ with one-day backups in the base cost-controlled configuration. Opt-in high-availability, disruption budgets, zone spreading and failure testing are still to be completed.
-- No public or authenticated ingress and no browser user interface are implemented yet.
-- The database store opens one connection per operation; connection pooling and load-tested RDS sizing remain to be completed.
+- RDS is Single-AZ with one-day backups by default. Opt-in Multi-AZ, disruption budget and zone spreading are implemented in the new branch; live failover and chaos testing are not yet complete.
+- Authenticated UI and optional HTTPS ingress are implemented locally; no public endpoint exists until an approved timed verification run.
+- Database access now uses a bounded pool per Pod. Sizing under sustained mixed workload still needs live measurement.
 - The values file for a timed deployment contains non-secret identifiers for that session's RDS instance and must be regenerated for a later session.
 
 ## Documentation
@@ -176,6 +180,8 @@ Changes are developed on feature branches and proposed through pull requests. Th
 - [Security hardening and CI (verified live on branch; PR under review)](docs/hardening-ci.md)
 - [Hardening live verification and cleanup](docs/hardening-verification.md)
 - [Autoscaling and load testing — verified live and cleaned up](docs/autoscaling.md)
+- [Resilience implementation and verification plan](docs/resilience.md)
+- [Authenticated HTTPS ingress and operator console](docs/ingress.md)
 - [Terraform infrastructure](infra/terraform/README.md)
 - [Application guide](app/README.md)
 - [Helm chart guide](charts/atlas-incident-api/README.md)

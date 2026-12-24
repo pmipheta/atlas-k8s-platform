@@ -30,3 +30,7 @@ spec:
       kind: Job
     - group: autoscaling
       kind: HorizontalPodAutoscaler
+    - group: policy
+      kind: PodDisruptionBudget
+    - group: networking.k8s.io
+      kind: Ingress

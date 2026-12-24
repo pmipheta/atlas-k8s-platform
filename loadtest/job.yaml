@@ -39,6 +39,19 @@ spec:
             runAsUser: 10001
             capabilities:
               drop: [ALL]
+          env:
+            - name: ATLAS_LOAD_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: atlas-load-auth
+                  key: username
+                  optional: true
+            - name: ATLAS_LOAD_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: atlas-load-auth
+                  key: password
+                  optional: true
           resources:
             requests:
               cpu: 100m

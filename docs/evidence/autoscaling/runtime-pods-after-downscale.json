@@ -2,7 +2,7 @@
   {
     "name": "atlas-atlas-incident-api-b7dcd4db7-6bpjz",
     "uid": "93d73394-e8f6-448e-a34f-d236213cfd16",
-    "phase": "Running",
+    "status": "Running",
     "startTime": "2026-12-24T19:19:41Z"
   }
 ]

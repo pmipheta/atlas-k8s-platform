@@ -170,3 +170,18 @@ output "atlas_db_migrator_pod_identity_association_arn" {
   description = "EKS Pod Identity association for atlas/atlas-db-migrator."
   value       = aws_eks_pod_identity_association.atlas_db_migrator.association_arn
 }
+
+output "rds_multi_az_enabled" {
+  description = "Whether the verified RDS instance was configured for Multi-AZ."
+  value       = aws_db_instance.atlas.multi_az
+}
+
+output "ingress_controller_role_arn" {
+  description = "Pod Identity role for AWS Load Balancer Controller when enabled; empty otherwise."
+  value       = try(aws_iam_role.aws_load_balancer_controller[0].arn, "")
+}
+
+output "atlas_ui_login_secret_arn" {
+  description = "ARN of the generated operator console Basic authentication JSON secret. Not the password."
+  value       = aws_secretsmanager_secret.atlas_ui_login.arn
+}

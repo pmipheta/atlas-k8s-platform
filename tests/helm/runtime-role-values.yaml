@@ -20,6 +20,7 @@ networkPolicies:
   allowAwsApiEgress: true
   allowPodIdentityAgentEgress: true
   allowDatabaseEgress: true
+  allowLoadBalancerIngress: true
 serviceMonitor:
   enabled: true
 autoscaling:
@@ -28,3 +29,21 @@ autoscaling:
   maxReplicas: 4
   targetCPUUtilizationPercentage: 70
   scaleDownStabilizationSeconds: 300
+topologySpread:
+  enabled: true
+  topologyKey: topology.kubernetes.io/zone
+  maxSkew: 1
+  whenUnsatisfiable: DoNotSchedule
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+auth:
+  enabled: true
+  secretArn: arn:aws:secretsmanager:ap-southeast-2:123456789012:secret:atlas-learning-ui-login-Test02
+ingress:
+  enabled: true
+  ingressClassName: alb
+  host: atlas.test
+  certificateArn: arn:aws:acm:ap-southeast-2:123456789012:certificate/12345678-1234-1234-1234-123456789012
+  inboundCidrs:
+    - 203.0.113.10/32

@@ -18,8 +18,9 @@ resource "aws_iam_role" "atlas_app_secret" {
   }
 }
 
-# The serving runtime may read only the restricted atlas_runtime credential.
-# It cannot read the RDS-managed master credential used by the migration job.
+# The serving runtime may read only the restricted atlas_runtime credential
+# and the generated operator-console login secret. It cannot read the
+# RDS-managed master credential used by the migration job.
 resource "aws_iam_role_policy" "atlas_app_secret" {
   name = "atlas-app-read-runtime-db-secret"
   role = aws_iam_role.atlas_app_secret.id
@@ -27,9 +28,12 @@ resource "aws_iam_role_policy" "atlas_app_secret" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect   = "Allow"
-      Action   = ["secretsmanager:GetSecretValue"]
-      Resource = [aws_secretsmanager_secret.atlas_runtime_db.arn]
+      Effect = "Allow"
+      Action = ["secretsmanager:GetSecretValue"]
+      Resource = [
+        aws_secretsmanager_secret.atlas_runtime_db.arn,
+        aws_secretsmanager_secret.atlas_ui_login.arn,
+      ]
     }]
   })
 }
@@ -184,4 +188,31 @@ resource "aws_eks_pod_identity_association" "atlas_db_migrator" {
     aws_iam_role_policy.atlas_db_migrator,
     aws_secretsmanager_secret_version.atlas_runtime_db,
   ]
+}
+
+# High-entropy HTTP Basic login for the authenticated operator console. This
+# is an end-user credential, separate from database/migration/admin roles.
+# Generated value lives in encrypted Secrets Manager and local state only.
+resource "random_password" "atlas_ui_login" {
+  length           = 40
+  special          = false
+  override_special = ""
+}
+
+resource "aws_secretsmanager_secret" "atlas_ui_login" {
+  name                    = "atlas-learning-ui-login"
+  description             = "Generated operator console login for timed Atlas verification"
+  recovery_window_in_days = 0
+
+  tags = {
+    Name = "atlas-learning-ui-login"
+  }
+}
+
+resource "aws_secretsmanager_secret_version" "atlas_ui_login" {
+  secret_id = aws_secretsmanager_secret.atlas_ui_login.id
+  secret_string = jsonencode({
+    username = var.atlas_ui_username
+    password = random_password.atlas_ui_login.result
+  })
 }

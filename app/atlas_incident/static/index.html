@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Atlas Incident Console</title>
+  <link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/ui"><span class="mark" aria-hidden="true">A</span><span>Atlas <small>Incident Console</small></span></a>
+    <span id="connection" class="status-pill pending">Connecting…</span>
+  </header>
+  <main>
+    <section class="intro">
+      <p class="eyebrow">OPERATIONS CONSOLE</p>
+      <h1>Clarity while systems recover.</h1>
+      <p class="lede">Register services, open incidents and keep a clear, timestamped response timeline.</p>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    </section>
+    <section class="stats" aria-label="Incident summary">
+      <article class="stat"><span class="stat-label">Open incidents</span><strong id="stat-open">—</strong><span class="stat-note">Investigating through monitoring</span></article>
+      <article class="stat"><span class="stat-label">Resolved</span><strong id="stat-resolved">—</strong><span class="stat-note">Closed with a full timeline</span></article>
+      <article class="stat"><span class="stat-label">Registered services</span><strong id="stat-services">—</strong><span class="stat-note">Shared through PostgreSQL</span></article>
+    </section>
+    <div class="workspace">
+      <aside class="rail">
+        <section class="panel">
+          <div class="panel-title"><span class="step">01</span><h2>Register a service</h2></div>
+          <form id="service-form" class="stack">
+            <label>Identifier<input name="id" required pattern="[a-z][a-z0-9-]{1,31}" placeholder="payments" autocomplete="off"></label>
+            <label>Display name<input name="name" required minlength="2" maxlength="80" placeholder="Payments API"></label>
+            <label>Description<input name="description" maxlength="280" placeholder="Optional purpose and owner"></label>
+            <button type="submit">Register service</button>
+          </form>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><span class="step">02</span><h2>Open an incident</h2></div>
+          <form id="incident-form" class="stack">
+            <label>Service<select name="service_id" id="incident-service" required><option value="">Register a service first</option></select></label>
+            <label>Title<input name="title" required minlength="3" maxlength="120" placeholder="Checkout errors elevated"></label>
+            <div class="row">
+              <label>Severity<select name="severity" required><option value="sev1">SEV1 · Critical</option><option value="sev2">SEV2 · High</option><option value="sev3" selected>SEV3 · Moderate</option><option value="sev4">SEV4 · Low</option></select></label>
+            </div>
+            <label>Opening message<textarea name="message" maxlength="2000" rows="2" placeholder="What was observed?"></textarea></label>
+            <button type="submit" class="danger">Open incident</button>
+          </form>
+        </section>
+        <section class="panel services-panel">
+          <h2>Active service registry</h2>
+          <ul id="service-list" class="service-list"><li class="empty">No services yet.</li></ul>
+        </section>
+      </aside>
+      <section class="incidents" aria-label="Incident timeline">
+        <div class="section-head"><div><p class="eyebrow">RESPONSE STREAM</p><h2>Incidents</h2></div><button id="refresh" class="ghost" type="button">Refresh</button></div>
+        <div id="incident-list" class="incident-list"><p class="empty padded">Loading incidents…</p></div>
+      </section>
+    </div>
+  </main>
+  <footer>Atlas Incident API · authenticated operator console</footer>
+  <script src="/ui/app.js" defer></script>
+</body>
+</html>

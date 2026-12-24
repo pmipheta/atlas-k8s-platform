@@ -3,6 +3,13 @@
 
 replicaCount: 1
 
+# Bounded per-Pod PostgreSQL connection pool. Reuses connections across
+# operations and fails checkout after timeout instead of unbounded pile-up.
+databasePool:
+  minSize: 1
+  maxSize: 10
+  timeoutSeconds: 5
+
 # Optional HorizontalPodAutoscaler on CPU utilization. Requires metrics-server
 # (or another Kubernetes resource-metrics provider) and CPU requests. When
 # enabled, the Deployment omits spec.replicas so GitOps does not fight the HPA.
@@ -13,12 +20,23 @@ autoscaling:
   targetCPUUtilizationPercentage: 70
   scaleDownStabilizationSeconds: 300
 
+# Optional voluntary-disruption and zone-placement controls for resilient
+# multi-Pod operation. Both default off for the single-replica local profile.
+topologySpread:
+  enabled: false
+  topologyKey: topology.kubernetes.io/zone
+  maxSkew: 1
+  whenUnsatisfiable: DoNotSchedule
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
 image:
   # Local development uses the locally built image name. Replace repository
   # with the ECR repository URI when publishing to AWS later.
   repository: atlas-api
-  # When empty, the chart uses .Chart.AppVersion (currently 0.6.1). Local
-  # images use explicit tags such as v0.6.1-local or v0.6.1-local-arm64.
+  # When empty, the chart uses .Chart.AppVersion (currently 0.7.0). Local
+  # images use explicit tags such as v0.7.0-local or v0.7.0-local-arm64.
   tag: ""
   pullPolicy: IfNotPresent
 
@@ -37,6 +55,23 @@ service:
 # For PostgreSQL, create the Kubernetes Secret out of band (for example from a
 # deployment secret workflow), then set backend=postgres and existingSecret to
 # its name. Never place the DATABASE_URL value in this values file or Git.
+# Optional authenticated operator console at /ui. Credentials come at runtime
+# from an AWS Secrets Manager JSON secret with username/password keys through
+# the application's restricted Pod Identity role. TLS must terminate at ingress.
+auth:
+  enabled: false
+  secretArn: ""
+
+# Optional authenticated HTTPS ingress through AWS Load Balancer Controller.
+# The temporary verification certificate is imported to ACM outside Git.
+# inboundCidrs restricts the internet-facing ALB to approved operator source IPs.
+ingress:
+  enabled: false
+  ingressClassName: alb
+  host: atlas.local
+  certificateArn: ""
+  inboundCidrs: []
+
 store:
   backend: memory
   # Legacy/local mode: DATABASE_URL from an existing Kubernetes Secret.
@@ -84,6 +119,13 @@ networkPolicies:
     - 10.42.32.0/20
     - 10.42.48.0/20
   allowSameNamespaceIngress: true
+  # Optional ALB target pods receive traffic from load-balancer nodes in
+  # the three public /24 subnets, never directly from arbitrary internet IPs.
+  allowLoadBalancerIngress: false
+  loadBalancerIngressCidrs:
+    - 10.42.0.0/24
+    - 10.42.1.0/24
+    - 10.42.2.0/24
   # Optional Prometheus scraping from a dedicated monitoring namespace.
   allowMetricsScrapeIngress: false
   monitoringNamespace: monitoring
