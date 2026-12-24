@@ -1,0 +1,22 @@
+{
+  "base_url": "http://atlas-atlas-incident-api",
+  "duration_actual_seconds": 240.945,
+  "duration_requested_seconds": 240.0,
+  "http_errors_by_status": {},
+  "http_errors_total": 0,
+  "incidents_created": 2266,
+  "latency_ms": {
+    "max": 4618.51,
+    "p50": 584.71,
+    "p95": 1913.76,
+    "p99": 2945.13
+  },
+  "requests_per_second": 32.07,
+  "requests_total": 7726,
+  "run_id": "1224192055055a",
+  "service_id": "load-1224192055055a",
+  "successful_2xx": 7726,
+  "transport_errors_by_type": {},
+  "transport_errors_total": 0,
+  "workers": 24
+}

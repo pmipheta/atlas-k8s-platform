@@ -71,9 +71,9 @@ Evidence: [GitOps verification and cleanup](docs/gitops-verification.md) · [Git
 
 Database migrations and role provisioning now run under a separate migration Pod Identity role. The serving Deployment uses only a generated restricted `atlas_runtime` credential, with no startup migrations. Verified live on RDS: TLS, least-privilege table grants, denial of DDL/DELETE/ledger/role administration, denial of the master secret to the runtime Pod, and normal service/incident lifecycle traffic. CI runs application/PostgreSQL tests, Kyverno policies, Helm/Kustomize, Terraform and secret scanning. See [hardening notes](docs/hardening-ci.md) and [live verification](docs/hardening-verification.md).
 
-### Autoscaling and load testing — in progress on branch
+### Autoscaling and load testing — verified and cleaned up
 
-Chart0.6.0 adds an optional CPU-based HorizontalPodAutoscaler and an in-cluster, standard-library load generator using the approved image. Metrics-server is added as an EKS managed add-on in the branch configuration. Local rendering, Kyverno compliance and a memory-mode loadtest smoke run passed; live HPA scale-out and scale-down are not yet verified. See [autoscaling design and approval-gated verification](docs/autoscaling.md).
+Chart0.6.0 adds an optional CPU-based HorizontalPodAutoscaler and an in-cluster, standard-library load generator using the approved image. EKS managed metrics-server supplied live CPU metrics. Approved verified run: HPA scaled **1→3→4→1** replicas, Argo stayed Synced/Healthy, and **7,726/7,726 requests succeeded** with zero HTTP/transport errors while CPU reached480%. Latency rose under deliberate saturation: p50 **584.71ms**, p95 **1913.76ms**, p99 **2945.13ms**, max4618.51ms. All paid resources are destroyed and independently verified clean. See [autoscaling verification](docs/autoscaling.md).
 
 ### Observability
 
@@ -108,7 +108,7 @@ Verified after the latest cleanup on **2026-12-23**:
 | Retained artifacts | VPC foundation, ECR repository and lifecycle policy, three small ECR images |
 | Images | `v0.3.0-arm64`, `v0.4.0-arm64`, `v0.5.0-arm64` |
 
-Latest learner-reported Billing after the security-hardening verification and cleanup: **US$137.54 credits remaining**, down **US$2.04** from the previous US$139.58 display. This is a reported balance, not a screenshot in the repository or itemized cost attribution. The earlier verified display was Free Plan, US$0.00 due,177 days remaining; monthly project summary was shown as “—”.
+Learner-reported Billing after security-hardening verification and cleanup: **US$137.54 credits remaining**, down **US$2.04** from the previous US$139.58 display. That is a reported balance, not a repository screenshot or itemized attribution. Final Billing after the later approved autoscaling run has not yet been supplied; do not assume a balance. The earlier verified Billing display was Free Plan,US$0.00 due,177 days remaining; monthly project summary was shown as “—”. The autoscaling planning estimate was aboutUS$0.24 for48.1 minutes at aboutUS$0.30/hour before small data/tax/rounding.
 
 ## Repository layout
 

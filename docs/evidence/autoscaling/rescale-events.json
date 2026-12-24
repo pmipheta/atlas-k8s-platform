@@ -1,0 +1,20 @@
+[
+  {
+    "lastTimestamp": "2026-12-24T19:21:26Z",
+    "reason": "SuccessfulRescale",
+    "message": "New size: 3; reason: cpu resource utilization (percentage of request) above target",
+    "involvedObject": "atlas-atlas-incident-api"
+  },
+  {
+    "lastTimestamp": "2026-12-24T19:21:56Z",
+    "reason": "SuccessfulRescale",
+    "message": "New size: 4; reason: cpu resource utilization (percentage of request) above target",
+    "involvedObject": "atlas-atlas-incident-api"
+  },
+  {
+    "lastTimestamp": "2026-12-24T19:30:27Z",
+    "reason": "SuccessfulRescale",
+    "message": "New size: 1; reason: All metrics below target",
+    "involvedObject": "atlas-atlas-incident-api"
+  }
+]
