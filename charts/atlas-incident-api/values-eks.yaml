@@ -1,19 +1,42 @@
-# EKS deployment values for a timed autoscaling verification session. No passwords.
-# RDS/admin/runtime ARNs are non-secret session-specific identifiers.
-image:
-  repository: 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api
-  tag: v0.6.1-arm64
-  pullPolicy: IfNotPresent
-replicaCount: 1
+# EKS values for the approved timed resilience and HTTPS ingress verification.
+# Non-secret session identifiers only. The generated UI login is read from
+# Secrets Manager by Pod Identity; no password is stored here or in Git.
+replicaCount: 2
 autoscaling:
   enabled: true
-  minReplicas: 1
+  minReplicas: 2
   maxReplicas: 4
   targetCPUUtilizationPercentage: 70
   scaleDownStabilizationSeconds: 300
+topologySpread:
+  enabled: true
+  topologyKey: topology.kubernetes.io/zone
+  maxSkew: 1
+  whenUnsatisfiable: DoNotSchedule
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+databasePool:
+  minSize: 1
+  maxSize: 10
+  timeoutSeconds: 5
+image:
+  repository: 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api
+  tag: v0.7.0-arm64
+  pullPolicy: IfNotPresent
+auth:
+  enabled: true
+  secretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:atlas-learning-ui-login-MrHWm5
+ingress:
+  enabled: true
+  ingressClassName: alb
+  host: atlas.local
+  certificateArn: arn:aws:acm:ap-southeast-2:182355603973:certificate/9af6895a-b78d-4d60-aa4b-b0e53a097c44
+  inboundCidrs:
+    - 58.8.10.107/32
 store:
   backend: postgres
-  runtimeSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:atlas-learning-postgres-runtime-gMgNH2
+  runtimeSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:atlas-learning-postgres-runtime-eNmMmf
   databaseHost: atlas-learning-postgres.ch4uqymacveh.ap-southeast-2.rds.amazonaws.com
   databaseName: atlas
   databasePort: 5432
@@ -28,6 +51,11 @@ networkPolicies:
   allowPodIdentityAgentEgress: true
   allowDatabaseEgress: true
   allowMetricsScrapeIngress: false
+  allowLoadBalancerIngress: true
+  loadBalancerIngressCidrs:
+    - 10.42.0.0/24
+    - 10.42.1.0/24
+    - 10.42.2.0/24
 serviceMonitor:
   enabled: false
 resources:
