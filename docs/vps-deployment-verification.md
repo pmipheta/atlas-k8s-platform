@@ -36,7 +36,7 @@ Credentials and the private environment file are intentionally not included here
 ## Deployment issues found and fixes
 
 1. **Migration could not import the package.** The first compose run started PostgreSQL healthy, but the migration container exited 1 with `ModuleNotFoundError`. The app package lives in the image working/Python path `/app`, while the script was mounted at `/deploy`. Fixed by mounting it at `/app/bootstrap_runtime.py` (commit `3cc04eb`); migration then applied the schema and provisioned the restricted runtime role.
-2. **Secret scanner false positive.** Gitleaks flagged the descriptive local image tag `atlas-api:vps-0.8.0-amd64` as a high-entropy generic API key. No credential was present; renamed the local deployment tag to `atlas-api:vps-demo` (commit `f57e9e3`). CI secret scan passed.
+2. **Secret scanner false positive.** Gitleaks flagged the earlier descriptive local image tag (a version-plus-architecture suffix) as a high-entropy generic API key. No credential was present; renamed the local deployment tag to `atlas-api:vps-demo` (commit `f57e9e3`). CI secret scan passed.
 
 ## Operational notes
 
