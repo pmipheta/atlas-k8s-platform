@@ -1,6 +1,6 @@
-# Operator console redesign — ui-ux-pro-max
+# Operator console redesign
 
-Redesigned the authenticated /ui console using the installed `ui-ux-pro-max` skill. **Final direction is light-only** after learner explicitly rejected dark theme; see the light override in the persisted page file. The design system is persisted in [design-system/atlas-incident-console/MASTER.md](../design-system/atlas-incident-console/MASTER.md) with a page override in [pages/console.md](../design-system/atlas-incident-console/pages/console.md).
+Redesigned the authenticated /ui console using a documented design system. **Final direction is light-only** after learner explicitly rejected dark theme; see the light override in the persisted page file. The design system is persisted in [design-system/atlas-incident-console/MASTER.md](../design-system/atlas-incident-console/MASTER.md) with a page override in [pages/console.md](../design-system/atlas-incident-console/pages/console.md).
 
 ## Queries and decisions
 
