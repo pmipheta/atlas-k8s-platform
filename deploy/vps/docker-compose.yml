@@ -5,7 +5,7 @@
 name: atlas
 
 x-atlas-image: &atlas-image
-  image: atlas-api:vps-0.8.0-amd64
+  image: atlas-api:vps-demo
   build:
     context: ../../app
     dockerfile: Dockerfile
