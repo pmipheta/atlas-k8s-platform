@@ -1,4 +1,5 @@
-# Phase 3 timed EKS deployment values. No passwords or AWS credentials.
+# EKS deployment values for a timed session. No passwords or credentials.
+# RDS host and secret ARN are session-specific and must be refreshed after recreation.
 image:
   repository: 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api
   tag: v0.5.0-arm64
@@ -6,7 +7,7 @@ image:
 replicaCount: 1
 store:
   backend: postgres
-  databaseSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:rds!db-46999fa2-79c8-45c8-b207-862f9d2a237b-krQKj0
+  databaseSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:rds!db-adf9b31a-9d9a-4531-b5da-b8603a435959-jIPNva
   databaseHost: atlas-learning-postgres.ch4uqymacveh.ap-southeast-2.rds.amazonaws.com
   databaseName: atlas
   databasePort: 5432
@@ -17,6 +18,9 @@ networkPolicies:
   allowAwsApiEgress: true
   allowPodIdentityAgentEgress: true
   allowDatabaseEgress: true
+  allowMetricsScrapeIngress: true
+serviceMonitor:
+  enabled: true
 resources:
   requests:
     cpu: 50m

@@ -1,4 +1,4 @@
-# Phase 1 durable database. Private PostgreSQL, RDS-managed credentials, gp3.
+# Storage foundation durable database. Private PostgreSQL, RDS-managed credentials, gp3.
 # This file was added for review only; no RDS resource has been applied yet.
 
 locals {

@@ -32,7 +32,7 @@ store:
   # Legacy/local mode: DATABASE_URL from an existing Kubernetes Secret.
   existingSecret: ""
   databaseUrlKey: DATABASE_URL
-  # Phase 2 Pod Identity mode: read username/password from this exact ARN.
+  # Workload security Pod Identity mode: read username/password from this exact ARN.
   # Mutually exclusive with existingSecret. The app uses the workload AWS SDK
   # credential chain (EKS Pod Identity agent) and never stores the password.
   databaseSecretArn: ""
@@ -51,7 +51,7 @@ serviceAccount:
   automountServiceAccountToken: false
 
 # Default-deny NetworkPolicies for the application Pods. The EKS VPC CNI must
-# have network-policy enforcement enabled (Phase 2 Terraform controls this).
+# have network-policy enforcement enabled (Workload security Terraform controls this).
 networkPolicies:
   enabled: true
   allowDnsEgress: true
@@ -70,6 +70,18 @@ networkPolicies:
     - 10.42.32.0/20
     - 10.42.48.0/20
   allowSameNamespaceIngress: true
+  # Optional Prometheus scraping from a dedicated monitoring namespace.
+  allowMetricsScrapeIngress: false
+  monitoringNamespace: monitoring
+  metricsScrapePodLabels:
+    app.kubernetes.io/name: prometheus
+
+# Prometheus Operator ServiceMonitor. Requires monitoring.coreos.com CRDs.
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  scrapeTimeout: 10s
+  additionalLabels: {}
 
 resources:
   requests:

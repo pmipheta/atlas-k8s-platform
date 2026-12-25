@@ -1,4 +1,4 @@
-# Phase 2 workload identity and network-policy enforcement.
+# Workload security workload identity and network-policy enforcement.
 # Prepared and statically validated locally; not yet applied to AWS.
 
 resource "aws_iam_role" "atlas_app_secret" {

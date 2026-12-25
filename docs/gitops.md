@@ -1,6 +1,6 @@
-# Phase 3 — Argo CD GitOps (in progress)
+# Argo CD GitOps
 
-Status: **Argo CD GitOps verified live and all paid resources cleaned up on 2026-12-23.** Synced/Healthy deployment, live Kyverno-compatible chart fix, automatic drift repair, genuine Git-driven rollout at replicaCount2 and Git revert rollback to1 were observed. See [Phase 3 AWS verification and cleanup](phase3-aws-verification.md). No AWS resources are currently running. Post-Phase-3 Billing screenshot recorded: Free Plan, US$0.00 due, US$139.58 credits remaining, 177 days remaining; project month-to-date shown as “—”. Display unchanged from before the session; no itemized credit consumption inferred.
+Status: **Argo CD GitOps verified live and all paid resources cleaned up on 2026-12-23.** Synced/Healthy deployment, live Kyverno-compatible chart fix, automatic drift repair, genuine Git-driven rollout at replicaCount2 and Git revert rollback to1 were observed. See [GitOps AWS verification and cleanup](gitops-verification.md). No AWS resources are currently running. Post-GitOps Billing screenshot recorded: Free Plan, US$0.00 due, US$139.58 credits remaining, 177 days remaining; project month-to-date shown as “—”. Display unchanged from before the session; no itemized credit consumption inferred.
 
 ## GitOps model
 
@@ -23,8 +23,8 @@ Offline Helm template render passed. Parsed rendered workloads: StatefulSet argo
 ## Proposed timed verification (requires fresh explicit approval)
 
 Cost and capacity:
-- Phase 2 full environment estimate was about US$0.24/hour including two t4g.small workers, EKS, NAT/EBS, RDS db.t4g.micro+gp3.
-- Phase 2 live fix added a Secrets Manager interface endpoint in two AZs, estimated roughly US$0.02/hour plus data.
+- Earlier security environment estimate was about US$0.24/hour including two t4g.small workers, EKS, NAT/EBS, RDS db.t4g.micro+gp3.
+- The security session added added a Secrets Manager interface endpoint in two AZs, estimated roughly US$0.02/hour plus data.
 - Adding Argo CD plus Kyverno to two 2GiB t4g.small workers may be tight. Proposed third eligible t4g.small on-demand worker adds US$0.0212/hour and gives roughly 6GiB cluster capacity. Draft total approximately US$0.28/hour, about US$0.84 for3h before small data/tax/snapshot usage. This is an estimate, not a measured bill or capacity guarantee. Worker count override must be reviewed in plan.
 - ECR keeps three small ARM64 images. No public LoadBalancer/DNS/TLS certificate needed; Argo UI remains internal via temporary port-forward.
 
@@ -38,8 +38,8 @@ Session acceptance:
 7. Git rollout proof: commit a new desired replica count or safe chart setting, push to main, wait for Argo automatic reconcile, record new revision/operation and live state.
 8. Git rollback proof: git revert that change (or revert commit) and push, wait for Argo to restore prior desired state and Healthy.
 9. Optional failure observation: delete Argo-managed app Pod; deployment reconciler/Argo self-heal should recreate it; do not claim without recording.
-10. Cleanup: delete Application with cascade or uninstall atlas/Argo releases, uninstall Kyverno, render targeted Terraform destroy list from actual state excluding explicit retained baseline. Do not repeat the Phase 2 manual target filter mistake; verify state equals explicit baseline allowlist before destroy. Live inventory EKS[], RDS[], snapshots[], EC2/EBS[], NAT nondeleted[], EIPs[], VPC endpoints[], extra SG[], project IAM roles[], baseline19, ECR images. Fresh Billing screenshot. Update docs and push.
+10. Cleanup: delete Application with cascade or uninstall atlas/Argo releases, uninstall Kyverno, render targeted Terraform destroy list from actual state excluding explicit retained baseline. Do not repeat the Workload security manual target filter mistake; verify state equals explicit baseline allowlist before destroy. Live inventory EKS[], RDS[], snapshots[], EC2/EBS[], NAT nondeleted[], EIPs[], VPC endpoints[], extra SG[], project IAM roles[], baseline19, ECR images. Fresh Billing screenshot. Update docs and push.
 
 ## Honest scope limits
 
-Argo CD provides delivery/reconciliation, not production HA or backups. Installing Argo once manually is bootstrap; self-management is not required for this milestone. No cluster-admin to Argo, no GitHub app/private repo since repository is public read-only, no Image Updater, no ApplicationSets, no progressive delivery (Argo Rollouts), no monitoring stack/HPA. The RDS admin credential limitation from Phase 2 remains open. Later phases remain separate.
+Argo CD provides delivery/reconciliation, not production HA or backups. Installing Argo once manually is bootstrap; self-management is not required for this milestone. No cluster-admin to Argo, no GitHub app/private repo since repository is public read-only, no Image Updater, no ApplicationSets, no progressive delivery (Argo Rollouts), no monitoring stack/HPA. The RDS admin credential limitation from Workload security remains open. Later workstreams remain separate.

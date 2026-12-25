@@ -1,4 +1,4 @@
-# Minimal internal Argo CD installation for the cost-controlled Phase 3 verification.
+# Minimal internal Argo CD installation for the cost-controlled GitOps verification.
 # Install with the official argo/argo-cd chart pinned to 10.20.13 (Argo CD v3.6.7).
 # No public ingress or LoadBalancer is created. Test with a kubectl port-forward.
 crds:

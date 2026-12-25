@@ -1,4 +1,4 @@
-# Phase 1 — Verified AWS PostgreSQL durability and recovery
+# Verified AWS PostgreSQL durability and recovery
 
 Timed AWS verification · 2026-12-22 · Sydney `ap-southeast-2`
 
@@ -98,4 +98,4 @@ Live AWS checks after cleanup:
 
 **Post-cleanup Billing observation (learner-reported, 2026-12-22/23):** after all paid resources were deleted, the learner reported the Billing page still showed **US$119.58 credits remaining** on the Free Plan, with the prior known **US$0.00 amount due**. This is the observed displayed balance; it does not prove the session used zero credits or that final itemized usage has posted. Credits may absorb charges and reporting can lag. Small ECR storage for the two retained ARM64 images continues; the ~US$0.24/hour figure is a planning estimate, not a measured invoice.
 
-Limitations: still one NAT gateway (zonal cost trade-off); RDS is Single-AZ with one-day backups; app uses the shared database with the RDS master account (separate least-privilege database roles and workload identity are later security work); no connection-pool tuning or high-concurrency load test; no Argo CD, Prometheus/Grafana, ingress, or autoscaling in this phase. These do not diminish the verified transactional durability and recovery evidence.
+Limitations: still one NAT gateway (zonal cost trade-off); RDS is Single-AZ with one-day backups; app uses the shared database with the RDS master account (separate least-privilege database roles and workload identity are later security work); no connection-pool tuning or high-concurrency load test; no Argo CD, Prometheus/Grafana, ingress, or autoscaling in this scope. These do not diminish the verified transactional durability and recovery evidence.

@@ -42,7 +42,7 @@ Build in small stages inside one VPC in Sydney:
 
 - A single NAT gateway is a shared egress dependency in its availability zone.
 - Small Graviton workers may need resizing for the full observability stack.
-- The platform is not continuously available for public users during the build phase.
+- The platform is not continuously available for public users during initial development.
 - Multi-AZ RDS, three NAT gateways, and other production-grade redundancy are outside the initial budget.
 
 ## Review triggers
