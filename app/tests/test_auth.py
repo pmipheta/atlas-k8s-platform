@@ -41,7 +41,7 @@ class AuthenticatedConsoleTests(unittest.TestCase):
     def test_probes_stay_public_but_ui_api_and_metrics_require_auth(self):
         self.assertEqual(self.client.get("/healthz").status_code, 200)
         self.assertEqual(self.client.get("/readyz").status_code, 200)
-        for path in ("/ui", "/api/v1/services", "/metrics"):
+        for path in ("/ui", "/api/v1/services", "/api/v1/admin/session", "/metrics"):
             response = self.client.get(path)
             self.assertEqual(response.status_code, 401, path)
             self.assertEqual(response.headers["www-authenticate"], 'Basic realm="Atlas Incident Console", charset="UTF-8"')
@@ -70,6 +70,11 @@ class AuthenticatedConsoleTests(unittest.TestCase):
         self.assertIn("--bg: #F8FAFC", style.text)
         self.assertIn('class="skip-link"', response.text)
         self.assertIn("aria-live=\"polite\"", response.text)
+        self.assertIn("Read-only demo", response.text)
+        self.assertIn("admin-dialog", response.text)
+        self.assertIn("/api/v1/admin/session", script.text)
+        self.assertIn("sessionStorage", script.text)
+        self.assertIn("renderAccess", script.text)
         self.assertIn("<dialog", response.text)
         self.assertIn("<caption", response.text)
         self.assertIn("aria-describedby", response.text)

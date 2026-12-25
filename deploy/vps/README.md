@@ -4,8 +4,9 @@ This is the persistent demonstration deployment on the existing Tailscale/public
 
 - Public console: <https://atlas.srv1971066.hstgr.cloud/ui>
 - DNS name: `atlas.srv1971066.hstgr.cloud`
-- Existing host-mode Traefik terminates HTTPS and enforces bcrypt Basic Auth.
-- The app container does not publish a host port. Its only browser route is the authenticated Traefik router.
+- Existing host-mode Traefik terminates HTTPS. GET/HEAD/OPTIONS reads of the UI and API are public and read-only.
+- Every write method and the admin-session probe require bcrypt Basic Auth at Traefik. The UI exposes **Admin sign in** and keeps the Basic token in tab-scoped `sessionStorage`.
+- The app container does not publish a host port. Its only browser route is the Traefik routers.
 - PostgreSQL is private to the Compose backend network, with a persistent named volume.
 - `postgres` is the database owner/superuser and exists only for bootstrap.
 - Runtime requests use the restricted PostgreSQL role `atlas_runtime`; the app runs with startup migrations disabled.
@@ -15,10 +16,10 @@ This is the persistent demonstration deployment on the existing Tailscale/public
 
 ```text
 Browser
-  │ HTTPS + Basic Auth
+  │ HTTPS; public read-only GET/HEAD/OPTIONS
+  │ Basic Auth required for writes and /api/v1/admin/session
   ▼
 Existing host-mode Traefik (ports 80/443, Let's Encrypt)
-  │ atlas_edge Docker bridge → app:8080
   ▼
 atlas app (non-root, read-only root filesystem, bounded pool)
   │ atlas_backend internal bridge, TLS preferred/local container link
@@ -45,7 +46,7 @@ printf 'POSTGRES_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 32)"
 printf 'ATLAS_RUNTIME_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)"
 ```
 
-Generate a bcrypt entry for the operator password without putting the password in shell history. The following reads it interactively via the official httpd image:
+Generate a bcrypt entry for the admin password used by the UI sign-in dialog and API write requests without putting the password in shell history. The following reads it interactively via the official httpd image:
 
 ```bash
 read -rsp 'Operator password: ' ATLAS_OPERATOR_PASSWORD; echo
@@ -53,7 +54,7 @@ ATLAS_BASIC_AUTH_HASH=$(printf '%s\n' "$ATLAS_OPERATOR_PASSWORD" | docker run --
 unset ATLAS_OPERATOR_PASSWORD
 ```
 
-Put the two database passwords and this htpasswd line (single-quoted because bcrypt has dollar signs) into `.env`. Never commit that file. To rotate the operator password, repeat the bcrypt step and recreate only the app container with `docker compose up -d --force-recreate app`. Do not place the plaintext operator password in Compose or Traefik labels.
+Put the two database passwords and this htpasswd line (single-quoted because bcrypt has dollar signs) into `.env`. Never commit that file. To rotate the admin password, repeat the bcrypt step and recreate only the app container with `docker compose up -d --force-recreate app`; existing browser sessions then need to sign in again. Do not place the plaintext operator password in Compose or Traefik labels.
 
 Check rendered interpolation without printing secrets:
 
@@ -87,15 +88,20 @@ unset ATLAS_DEMO_PASSWORD
 The seeder is idempotent, sends authenticated HTTPS requests through Traefik, and creates 5 services and 7 incidents with 19 timeline entries including open and resolved incidents. It contains no credentials.
 
 ```bash
-# Unauthenticated public request must be 401.
-curl -sS -o /dev/null -w 'unauthenticated=%{http_code}\n' https://atlas.srv1971066.hstgr.cloud/ui
-# Authenticated request uses the password from a private prompt/environment.
+# Public read-only page must be 200 without credentials.
+curl -sS -o /dev/null -w 'public_ui=%{http_code}\n' https://atlas.srv1971066.hstgr.cloud/ui
+# An anonymous write must be rejected at the proxy with 401.
+curl -sS -o /dev/null -w 'anonymous_write=%{http_code}\n' -X POST \
+  -H 'Content-Type: application/json' \
+  -d '{"id":"should-fail","name":"Should not be created"}' \
+  https://atlas.srv1971066.hstgr.cloud/api/v1/services
+# The demo seeder sends authenticated writes using the admin password from a private prompt.
 # Check the host-side service state and persistence after app/container restart.
 docker compose ps
 docker compose logs --tail=30 app migrate
 ```
 
-Traefik should issue a publicly trusted Let's Encrypt certificate for the host. Check `https://atlas.srv1971066.hstgr.cloud/healthz` with and without credentials: unauthenticated calls are blocked at Traefik, and authenticated requests reach the app.
+Traefik should issue a publicly trusted Let's Encrypt certificate for the host. Check that `https://atlas.srv1971066.hstgr.cloud/ui` opens without credentials, the top bar says **Read-only demo**, the create/update controls are hidden, and the **Admin sign in** dialog enables write controls only after valid credentials.
 
 ## Backup and restore
 
@@ -115,6 +121,6 @@ Restore into an empty database using the same Postgres version, then run the mig
 
 - Single VPS means single-node risk; PostgreSQL container restart preserves data, but host loss is not high availability. Keep off-host backups.
 - This demo sends traffic from Traefik to the app over a private Docker bridge. `sslmode=prefer` protects the app→PostgreSQL hop when the server supports it and otherwise falls back to the internal bridge; the AWS design enforces TLS with `sslmode=require`.
-- Traefik's Basic Auth protects the public route. The app's native auth adapter currently reads AWS Secrets Manager and is disabled in this VPS profile; the app port is not published.
+- Traefik's router split protects every write and the admin-session probe with bcrypt Basic Auth while GET/HEAD/OPTIONS reads remain public. The app's native auth adapter currently reads AWS Secrets Manager and is disabled in this VPS profile; the app port is not published. UI read-only behavior is a usability control, not the security boundary — the proxy rule is.
 - The VPS runs many unrelated services. Use only the isolated `atlas` project, never restart Traefik or change another service's labels/network to fix Atlas.
 - The AWS Terraform remains the production-style reference architecture. Do not apply it to the VPS.

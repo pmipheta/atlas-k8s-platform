@@ -18,8 +18,8 @@
       </a>
       <div class="rail-status"><span id="connection-dot" class="status-dot" aria-hidden="true"></span><span id="connection">Connecting…</span></div>
       <nav class="rail-nav" aria-label="Primary actions">
-        <button id="open-service-dialog" class="btn btn-primary rail-action" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Register service</button>
-        <button id="open-incident-dialog" class="btn btn-danger rail-action" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M12 4v10M12 18v1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Open incident</button>
+        <button id="open-service-dialog" class="btn btn-primary rail-action" type="button" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Register service</button>
+        <button id="open-incident-dialog" class="btn btn-danger rail-action" type="button" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M12 4v10M12 18v1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Open incident</button>
       </nav>
       <nav class="rail-links" aria-label="Workspace sections">
         <a href="#overview" class="rail-link active">Overview</a>
@@ -36,11 +36,12 @@
     <div class="shell-main">
       <header class="topbar">
         <div><p class="eyebrow">OPERATIONS</p><h1>Incident response</h1></div>
-        <div class="topbar-actions"><span class="scope-note">Shared PostgreSQL timeline</span><button id="refresh" class="btn btn-secondary" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Refresh</span></button></div>
+        <div class="topbar-actions"><span class="scope-note">Shared PostgreSQL timeline</span><span id="access-badge" class="access-badge readonly" role="status">Read-only demo</span><button id="admin-toggle" class="btn btn-secondary" type="button">Admin sign in</button><button id="refresh" class="btn btn-secondary" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Refresh</span></button></div>
       </header>
 
       <main id="workspace" class="content" tabindex="-1">
         <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+        <p id="access-note" class="access-note" role="status">Public read-only demo. Admin sign in is required to add or update incidents.</p>
         <div id="load-error" class="error-banner" role="alert" hidden></div>
 
         <section id="overview" aria-label="Incident summary" class="kpi-strip">
@@ -110,6 +111,19 @@
         <label class="field" for="incident-message"><span>Opening message <small>optional</small></span><textarea id="incident-message" name="message" maxlength="2000" rows="3" placeholder="What was observed?"></textarea></label>
       </div>
       <div class="dialog-actions"><button class="btn btn-secondary dialog-close" type="button">Cancel</button><button class="btn btn-danger" type="submit">Open incident</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="admin-dialog" class="modal-dialog" aria-labelledby="admin-dialog-title">
+    <form id="admin-form" class="modal-form" novalidate>
+      <div class="dialog-head"><div><p class="eyebrow">ADMIN ACCESS</p><h2 id="admin-dialog-title">Admin sign in</h2></div><button class="icon-btn dialog-close" type="button" aria-label="Close admin sign in dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+      <p class="dialog-intro">Viewing is public. Sign in only to register services or create and update incidents. Credentials stay in this browser tab and are cleared when you sign out or close the tab.</p>
+      <p id="admin-error" class="field-error" role="alert" hidden></p>
+      <div class="form-grid">
+        <label class="field" for="admin-username"><span>Username <small>required</small></span><input id="admin-username" name="username" required maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        <label class="field" for="admin-password"><span>Password <small>required</small></span><input id="admin-password" name="password" type="password" required maxlength="256" autocomplete="current-password"></label>
+      </div>
+      <div class="dialog-actions"><button class="btn btn-secondary dialog-close" type="button">Cancel</button><button class="btn btn-primary" type="submit">Sign in</button></div>
     </form>
   </dialog>
 

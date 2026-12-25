@@ -10,7 +10,7 @@ x-atlas-image: &atlas-image
     context: ../../app
     dockerfile: Dockerfile
     args:
-      VERSION: 0.8.0-vps
+      VERSION: 0.8.1-vps
 
 services:
   postgres:
@@ -105,12 +105,19 @@ services:
     labels:
       traefik.enable: "true"
       traefik.docker.network: atlas_edge
-      traefik.http.routers.atlas-vps.rule: "Host(`atlas.srv1971066.hstgr.cloud`)"
-      traefik.http.routers.atlas-vps.entrypoints: websecure
-      traefik.http.routers.atlas-vps.tls: "true"
-      traefik.http.routers.atlas-vps.tls.certresolver: letsencrypt
-      traefik.http.routers.atlas-vps.service: atlas-vps
-      traefik.http.routers.atlas-vps.middlewares: atlas-vps-auth@docker
+      # Public read-only browser/API access. No write or admin-probe request can match.
+      traefik.http.routers.atlas-vps-public.rule: "Host(`atlas.srv1971066.hstgr.cloud`) && (Method(`GET`) || Method(`HEAD`) || Method(`OPTIONS`)) && (Path(`/`) || PathPrefix(`/ui`) || PathPrefix(`/api/v1/services`) || PathPrefix(`/api/v1/incidents`) || Path(`/healthz`) || Path(`/readyz`))"
+      traefik.http.routers.atlas-vps-public.entrypoints: websecure
+      traefik.http.routers.atlas-vps-public.tls: "true"
+      traefik.http.routers.atlas-vps-public.tls.certresolver: letsencrypt
+      traefik.http.routers.atlas-vps-public.service: atlas-vps
+      # Every write method and the admin session probe require bcrypt Basic Auth.
+      traefik.http.routers.atlas-vps-admin.rule: "Host(`atlas.srv1971066.hstgr.cloud`) && (Method(`POST`) || Method(`PUT`) || Method(`PATCH`) || Method(`DELETE`) || Path(`/api/v1/admin/session`))"
+      traefik.http.routers.atlas-vps-admin.entrypoints: websecure
+      traefik.http.routers.atlas-vps-admin.tls: "true"
+      traefik.http.routers.atlas-vps-admin.tls.certresolver: letsencrypt
+      traefik.http.routers.atlas-vps-admin.service: atlas-vps
+      traefik.http.routers.atlas-vps-admin.middlewares: atlas-vps-auth@docker
       traefik.http.services.atlas-vps.loadbalancer.server.port: "8080"
       traefik.http.middlewares.atlas-vps-auth.basicauth.users: "${ATLAS_BASIC_AUTH_HASH:?set ATLAS_BASIC_AUTH_HASH in deploy/vps/.env}"
 

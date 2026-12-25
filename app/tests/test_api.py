@@ -109,6 +109,13 @@ class CoreAndServiceTests(unittest.TestCase):
                 self.assertIn(line, text)
             self.assertNotIn('route="/metrics"', text)
 
+    def test_admin_session_probe_returns_capability(self):
+        app = make_app()
+        with TestClient(app) as client:
+            response = client.get("/api/v1/admin/session")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json(), {"authenticated": True})
+
     def test_services_create_list_get_and_duplicate(self):
         app = make_app()
         with TestClient(app) as client:

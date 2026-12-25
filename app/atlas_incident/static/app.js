@@ -3,7 +3,10 @@ const STATUS_RANK = { investigating: 0, identified: 1, monitoring: 2, resolved: 
 const STATUSES = ['investigating', 'identified', 'monitoring', 'resolved'];
 const SEVERITIES = ['sev1', 'sev2', 'sev3', 'sev4'];
 const SERVICE_ID = /^[a-z][a-z0-9-]{1,31}$/;
-const state = { services: [], incidents: [], selectedId: null, loading: true, version: '' };
+const AUTH_STORAGE_KEY = 'atlas-admin-basic';
+function storedAdminToken() { try { return window.sessionStorage.getItem(AUTH_STORAGE_KEY) || ''; } catch (_) { return ''; } }
+function storeAdminToken(token) { try { if (token) window.sessionStorage.setItem(AUTH_STORAGE_KEY, token); else window.sessionStorage.removeItem(AUTH_STORAGE_KEY); } catch (_) { /* Storage can be disabled; the in-memory session still works. */ } }
+const state = { services: [], incidents: [], selectedId: null, loading: true, version: '', admin: false, authToken: storedAdminToken() };
 const byId = id => document.getElementById(id);
 let noticeTimer = 0;
 
@@ -27,12 +30,42 @@ function badge(kind, value) {
 }
 async function api(path, options) {
   const init = Object.assign({ credentials: 'same-origin', headers: {} }, options || {});
+  init.headers = Object.assign({}, init.headers);
+  if (state.authToken) init.headers.Authorization = 'Basic ' + state.authToken;
   if (init.body) init.headers['Content-Type'] = 'application/json';
   const response = await fetch(path, init);
   let body = null;
   try { body = await response.json(); } catch (_) { body = null; }
-  if (!response.ok) throw new Error((body && body.error) || ('Request failed (' + response.status + ')'));
+  if (!response.ok) {
+    const fallback = response.status === 401 ? 'Admin sign-in is required to make changes.' : 'Request failed (' + response.status + ')';
+    const error = new Error((body && body.error) || fallback); error.status = response.status; throw error;
+  }
   return body;
+}
+async function probeAdmin(token) {
+  const headers = {};
+  if (token) headers.Authorization = 'Basic ' + token;
+  try {
+    const response = await fetch('/api/v1/admin/session', { credentials: 'same-origin', headers: headers, cache: 'no-store' });
+    if (!response.ok) return false;
+    const body = await response.json();
+    return body.authenticated === true;
+  } catch (_) { return false; }
+}
+async function restoreAdmin() {
+  if (!state.authToken) { state.admin = false; return; }
+  if (await probeAdmin(state.authToken)) { state.admin = true; return; }
+  state.authToken = ''; storeAdminToken(''); state.admin = false;
+}
+function renderAccess() {
+  const admin = state.admin;
+  const badge = byId('access-badge');
+  badge.textContent = admin ? 'Admin mode' : 'Read-only demo';
+  badge.className = 'access-badge ' + (admin ? 'admin' : 'readonly');
+  byId('access-note').hidden = admin;
+  byId('admin-toggle').textContent = admin ? 'Sign out' : 'Admin sign in';
+  byId('open-service-dialog').hidden = !admin;
+  byId('open-incident-dialog').hidden = !admin;
 }
 function showNotice(message, isError) {
   const box = byId('notice');
@@ -60,7 +93,7 @@ function serviceName(id) {
 function renderServices() {
   const list = byId('service-list');
   clear(list);
-  if (!state.services.length) { list.append(make('li', 'empty', 'No services yet. Register one to open an incident.')); }
+  if (!state.services.length) { list.append(make('li', 'empty', state.admin ? 'No services yet. Register one to open an incident.' : 'No services yet. An administrator can register one to open an incident.')); }
   for (const service of state.services) {
     const chip = make('li', 'service-chip');
     chip.append(make('strong', '', service.id), document.createTextNode(service.name));
@@ -100,7 +133,7 @@ function renderRows() {
     const tr = make('tr'); const td = make('td', 'table-empty', 'Loading incidents…'); td.colSpan = 4; tr.append(td); rows.append(tr); return;
   }
   if (!state.incidents.length) {
-    const tr = make('tr'); const td = make('td', 'table-empty', 'No incidents recorded yet. Open an incident to start a response timeline.'); td.colSpan = 4; tr.append(td); rows.append(tr); return;
+    const tr = make('tr'); const td = make('td', 'table-empty', state.admin ? 'No incidents recorded yet. Open an incident to start a response timeline.' : 'No incidents recorded yet. An administrator can open one to start a response timeline.'); td.colSpan = 4; tr.append(td); rows.append(tr); return;
   }
   if (!incidents.length) {
     const tr = make('tr'); const td = make('td', 'table-empty', 'No incidents match these filters. Adjust search or filters to see more.'); td.colSpan = 4; tr.append(td); rows.append(tr); return;
@@ -147,7 +180,9 @@ function renderDetail() {
   }
   content.append(timeline);
 
-  if (incident.status !== 'resolved') {
+  if (incident.status !== 'resolved' && !state.admin) {
+    content.append(make('p', 'hint', 'Public read-only preview. Sign in as an administrator to append a response update.'));
+  } else if (incident.status !== 'resolved') {
     const form = make('form', 'detail-form'); form.id = 'update-form'; form.noValidate = true;
     const heading = make('h3', '', 'Append a response update'); heading.id = 'update-form-title'; form.setAttribute('aria-labelledby', 'update-form-title');
     const summary = make('div', 'error-summary'); summary.id = 'update-error-summary'; summary.hidden = true; summary.tabIndex = -1; summary.setAttribute('role', 'alert');
@@ -171,6 +206,7 @@ function renderDetail() {
         showSummary(summary, [{ text: messageError.textContent, field: messageInput }]); return;
       }
       messageInput.setAttribute('aria-invalid', 'false'); messageError.hidden = true;
+      if (!state.admin) { showSummary(summary, [{ text: 'Admin sign in is required to append updates.', field: null }]); return; }
       setBusy(form, true);
       try {
         await api('/api/v1/incidents/' + encodeURIComponent(incident.id) + '/updates', { method: 'POST', body: JSON.stringify({ status: statusSelect.value, message: message }) });
@@ -268,6 +304,7 @@ function bindForms() {
   serviceForm.addEventListener('submit', async event => {
     event.preventDefault();
     const summary = prepareSummary(serviceForm, ['service-id', 'service-name', 'service-description']);
+    if (!state.admin) { showSummary(summary, [{ text: 'Admin sign in is required to register a service.', field: null }]); return; }
     let fields = validateServiceForm();
     if (!fields.length) {
       const body = incidentPayload(serviceForm);
@@ -287,6 +324,7 @@ function bindForms() {
   incidentForm.addEventListener('submit', async event => {
     event.preventDefault();
     const summary = prepareSummary(incidentForm, ['incident-service', 'incident-title', 'incident-message']);
+    if (!state.admin) { showSummary(summary, [{ text: 'Admin sign in is required to open an incident.', field: null }]); return; }
     const errors = validateIncidentForm();
     if (errors.length) { showSummary(summary, errors); return; }
     const body = incidentPayload(incidentForm);
@@ -295,6 +333,43 @@ function bindForms() {
       const created = await api('/api/v1/incidents', { method: 'POST', body: JSON.stringify(body) });
       incidentForm.reset(); state.selectedId = created.id; showNotice('Incident ' + created.id + ' opened.', false); await refresh(); byId('incident-dialog').close();
     } catch (error) { showSummary(summary, [{ text: error.message, field: null }]); } finally { setBusy(incidentForm, false); }
+  });
+}
+function bindAdmin() {
+  const dialog = byId('admin-dialog'), form = byId('admin-form'), error = byId('admin-error');
+  const username = byId('admin-username'), password = byId('admin-password');
+  const clearError = () => { error.hidden = true; error.textContent = ''; username.setAttribute('aria-invalid', 'false'); password.setAttribute('aria-invalid', 'false'); };
+  byId('admin-toggle').addEventListener('click', () => {
+    if (state.admin) {
+      state.admin = false; state.authToken = ''; storeAdminToken('');
+      for (const item of [byId('service-dialog'), byId('incident-dialog'), dialog]) if (item.open) item.close();
+      renderAccess(); renderServices(); renderRows(); renderDetail();
+      showNotice('Signed out. The console is back in public read-only mode.', false);
+      return;
+    }
+    form.reset(); clearError(); openDialog(dialog); username.focus();
+  });
+  for (const button of dialog.querySelectorAll('.dialog-close')) button.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  username.addEventListener('input', clearError); password.addEventListener('input', clearError);
+  form.addEventListener('submit', async event => {
+    event.preventDefault(); clearError();
+    const user = username.value.trim(), secret = password.value;
+    if (!user) { username.setAttribute('aria-invalid', 'true'); username.focus(); }
+    if (!secret) { password.setAttribute('aria-invalid', 'true'); if (user) password.focus(); else username.focus(); }
+    if (!user || !secret) { error.textContent = 'Enter both username and password.'; error.hidden = false; return; }
+    let token;
+    try { token = window.btoa(user + ':' + secret); } catch (_) { error.textContent = 'Use printable ASCII credentials.'; error.hidden = false; return; }
+    setBusy(form, true);
+    try {
+      if (!(await probeAdmin(token))) {
+        error.textContent = 'Incorrect username or password.'; error.hidden = false;
+        password.setAttribute('aria-invalid', 'true'); password.focus(); return;
+      }
+      state.authToken = token; state.admin = true; storeAdminToken(token);
+      form.reset(); dialog.close(); renderAccess(); renderSummary(); renderServices(); renderRows(); renderDetail();
+      showNotice('Admin mode enabled for this browser tab. Actions will require your session.', false);
+    } finally { setBusy(form, false); }
   });
 }
 async function refresh() {
@@ -310,4 +385,4 @@ async function refresh() {
     if (!state.incidents.length && !state.services.length) { clear(byId('incident-rows')); const tr = make('tr'); const td = make('td', 'table-empty', 'Incident data is unavailable.'); td.colSpan = 4; tr.append(td); byId('incident-rows').append(tr); }
   } finally { state.loading = false; byId('refresh').disabled = false; byId('refresh').removeAttribute('aria-busy'); renderRows(); }
 }
-document.addEventListener('DOMContentLoaded', () => { bindDialogs(); bindFilters(); bindForms(); refresh(); });
+document.addEventListener('DOMContentLoaded', async () => { bindDialogs(); bindFilters(); bindForms(); bindAdmin(); renderAccess(); await restoreAdmin(); renderAccess(); await refresh(); });
