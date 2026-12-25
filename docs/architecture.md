@@ -192,7 +192,7 @@ The VPS is **not** a replacement for the AWS reliability evidence: it has no ind
 - **GitHub Actions CI** runs application tests with a real PostgreSQL service, Kyverno policy tests, Helm/Kustomize validation, Terraform validation and Gitleaks. It does not deploy automatically to AWS or the VPS and does not publish to GHCR.
 - **AWS verification** evidence lives under `docs/evidence/` and covers durability restore, namespace/identity security, GitOps drift/rollback, monitoring, autoscaling/load, authenticated HTTPS UI/API and live Multi-AZ failover.
 - **Final live failover evidence:** both original runtime Pods stayed at restartCount 0; every health sample returned 200; readiness recovered; 6,149 of 6,189 authenticated load requests succeeded with 40 transient failures; all 1,778 created incidents persisted and the light UI/API returned 200 afterward. See [verified live record](resilience-verified.md).
-- **VPS demo** is verified separately through its public TLS endpoint, proxy authentication and persistence across container recreation. Single-node behavior is not described as high availability.
+- **VPS demo** is verified separately through its public TLS endpoint, proxy authentication and persistence across container recreation; see [VPS deployment verification](vps-deployment-verification.md). Single-node behavior is not described as high availability.
 
 ## Deliberate limits
 
