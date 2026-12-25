@@ -3,6 +3,16 @@
 
 replicaCount: 1
 
+# Optional HorizontalPodAutoscaler on CPU utilization. Requires metrics-server
+# (or another Kubernetes resource-metrics provider) and CPU requests. When
+# enabled, the Deployment omits spec.replicas so GitOps does not fight the HPA.
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70
+  scaleDownStabilizationSeconds: 300
+
 image:
   # Local development uses the locally built image name. Replace repository
   # with the ECR repository URI when publishing to AWS later.

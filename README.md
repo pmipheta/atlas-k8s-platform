@@ -71,6 +71,10 @@ Evidence: [GitOps verification and cleanup](docs/gitops-verification.md) · [Git
 
 Database migrations and role provisioning now run under a separate migration Pod Identity role. The serving Deployment uses only a generated restricted `atlas_runtime` credential, with no startup migrations. Verified live on RDS: TLS, least-privilege table grants, denial of DDL/DELETE/ledger/role administration, denial of the master secret to the runtime Pod, and normal service/incident lifecycle traffic. CI runs application/PostgreSQL tests, Kyverno policies, Helm/Kustomize, Terraform and secret scanning. See [hardening notes](docs/hardening-ci.md) and [live verification](docs/hardening-verification.md).
 
+### Autoscaling and load testing — verified and cleaned up
+
+Chart0.6.0 adds an optional CPU-based HorizontalPodAutoscaler and an in-cluster, standard-library load generator using the approved image. EKS managed metrics-server supplied live CPU metrics. Approved verified run: HPA scaled **1→3→4→1** replicas, Argo stayed Synced/Healthy, and **7,726/7,726 requests succeeded** with zero HTTP/transport errors while CPU reached480%. Latency rose under deliberate saturation: p50 **584.71ms**, p95 **1913.76ms**, p99 **2945.13ms**, max4618.51ms. All paid resources are destroyed and independently verified clean. See [autoscaling verification](docs/autoscaling.md).
+
 ### Observability
 
 The application exposes Prometheus-format metrics at `/metrics`. On branch `feature/observability`, a tuned kube-prometheus-stack deployment was verified live: Prometheus scraped Atlas metrics, Grafana provisioned the seven-panel Atlas API Overview dashboard, and all four alert rules evaluated. The verification environment was destroyed afterward. See [observability design](docs/observability.md) and [live verification](docs/observability-verification.md).
@@ -87,7 +91,7 @@ The application exposes Prometheus-format metrics at `/metrics`. On branch `feat
 | Security | EKS Pod Identity, least-privilege IAM, Kyverno CEL admission policies |
 | Delivery | GitHub, Argo CD, Helm |
 | Infrastructure | Terraform 1.17.3, AWS provider 6.x |
-| Observability | Application Prometheus metrics; kube-prometheus-stack configuration being prepared |
+| Observability | Application Prometheus metrics; verified kube-prometheus-stack configuration on branch |
 
 ## Current environment state
 
@@ -104,7 +108,7 @@ Verified after the latest cleanup on **2026-12-23**:
 | Retained artifacts | VPC foundation, ECR repository and lifecycle policy, three small ECR images |
 | Images | `v0.3.0-arm64`, `v0.4.0-arm64`, `v0.5.0-arm64` |
 
-Latest learner-reported Billing after the security-hardening verification and cleanup: **US$137.54 credits remaining**, down **US$2.04** from the previous US$139.58 display. This is a reported balance, not a screenshot in the repository or itemized cost attribution. The earlier verified display was Free Plan, US$0.00 due,177 days remaining; monthly project summary was shown as “—”.
+Learner-reported Billing after security-hardening verification and cleanup: **US$137.54 credits remaining**, down **US$2.04** from the previous US$139.58 display. That is a reported balance, not a repository screenshot or itemized attribution. Final Billing after the later approved autoscaling run has not yet been supplied; do not assume a balance. The earlier verified Billing display was Free Plan,US$0.00 due,177 days remaining; monthly project summary was shown as “—”. The autoscaling planning estimate was aboutUS$0.24 for48.1 minutes at aboutUS$0.30/hour before small data/tax/rounding.
 
 ## Repository layout
 
@@ -150,11 +154,12 @@ Changes are developed on feature branches and proposed through pull requests. Th
 
 ## Known limitations
 
-- Database access still uses the RDS-managed master credential. A restricted runtime database role is not implemented yet.
-- Argo CD and Kyverno are installed only during timed verification sessions; the platform does not run continuously.
+- The REST API itself has no end-user authentication; any deployed public ingress must enforce application authentication before exposing API or UI routes. A private authenticated frontend is being added separately from the verified API.
+- Argo CD, Kyverno, observability and autoscaling controllers are installed only during timed verification sessions; the platform does not run continuously.
 - Latency histograms and end-to-end tracing are not implemented; current application metrics cover request counts by route/status and incident counts.
-- No autoscaling, progressive delivery, high availability, chaos testing or public user interface yet.
-- RDS is Single-AZ with one-day backups in this cost-controlled configuration.
+- RDS is Single-AZ with one-day backups in the base cost-controlled configuration. Opt-in high-availability, disruption budgets, zone spreading and failure testing are still to be completed.
+- No public or authenticated ingress and no browser user interface are implemented yet.
+- The database store opens one connection per operation; connection pooling and load-tested RDS sizing remain to be completed.
 - The values file for a timed deployment contains non-secret identifiers for that session's RDS instance and must be regenerated for a later session.
 
 ## Documentation
@@ -170,6 +175,7 @@ Changes are developed on feature branches and proposed through pull requests. Th
 - [Authentic Prometheus and Grafana screenshots](docs/observability-screenshots.md)
 - [Security hardening and CI (verified live on branch; PR under review)](docs/hardening-ci.md)
 - [Hardening live verification and cleanup](docs/hardening-verification.md)
+- [Autoscaling and load testing — verified live and cleaned up](docs/autoscaling.md)
 - [Terraform infrastructure](infra/terraform/README.md)
 - [Application guide](app/README.md)
 - [Helm chart guide](charts/atlas-incident-api/README.md)

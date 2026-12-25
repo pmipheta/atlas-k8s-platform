@@ -1,0 +1,23 @@
+{
+  "startTime": "2026-12-24T19:20:50Z",
+  "completionTime": "2026-12-24T19:24:59Z",
+  "succeeded": 1,
+  "conditions": [
+    {
+      "lastProbeTime": "2026-12-24T19:24:59Z",
+      "lastTransitionTime": "2026-12-24T19:24:59Z",
+      "message": "Reached expected number of succeeded pods",
+      "reason": "CompletionsReached",
+      "status": "True",
+      "type": "SuccessCriteriaMet"
+    },
+    {
+      "lastProbeTime": "2026-12-24T19:24:59Z",
+      "lastTransitionTime": "2026-12-24T19:24:59Z",
+      "message": "Reached expected number of succeeded pods",
+      "reason": "CompletionsReached",
+      "status": "True",
+      "type": "Complete"
+    }
+  ]
+}
