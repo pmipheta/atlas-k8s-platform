@@ -41,3 +41,36 @@ Credentials and the private environment file are intentionally not included here
 ## Operational notes
 
 The VPS profile is a single-host portfolio demo, not a claim of RDS-level availability. Keep the logical backups off-host; the initial backup is on the same host only. The AWS Terraform still represents the verified secure/reliable reference architecture; its paid resources remain destroyed after evidence collection.
+
+## Public read-only + admin-write update — verified 2026-12-26 02:26 +07
+
+The initial deployment above protected **every** route with Basic Auth. At owner request, the console was changed to allow anonymous viewing while keeping all mutations behind an administrator password.
+
+### Implementation
+
+- App/chart source is **0.8.1**; VPS image was rebuilt on the VPS as `atlas-api:vps-demo` with `VERSION=0.8.1-vps`.
+- Traefik now has two HTTPS routers sharing the same Let's Encrypt resolver and Atlas service:
+  - `atlas-vps-public`: `Host(atlas.srv1971066.hstgr.cloud)` plus GET/HEAD/OPTIONS and an explicit allowlist of read paths (`/`, `/ui`, `/api/v1/services`, `/api/v1/incidents`, `/healthz`, `/readyz`). It has no Basic Auth middleware.
+  - `atlas-vps-admin`: POST/PUT/PATCH/DELETE or `/api/v1/admin/session`, protected by bcrypt Basic Auth.
+- `GET /api/v1/admin/session` is the tab-session capability probe. It returns `{"authenticated":true}` only when the request reaches the backend through an allowed path. In the VPS profile Traefik only forwards that path through the authenticated admin router.
+- The UI starts as **Read-only demo**, hides Register/Open controls, omits the timeline update form, and shows **Admin sign in**. After a successful probe, the credential token is kept only in the browser tab's `sessionStorage`; Sign out clears it and restores read-only mode. The token is never placed in the URL or logs.
+- Application auth is still disabled in the VPS Compose profile; **Traefik's write/admin router is the enforcement boundary**, not CSS or hidden buttons.
+
+### Live public checks
+
+| Check | Result |
+|---|---|
+| Anonymous HTTPS `GET /ui` | **200**; includes Read-only demo label, `admin-dialog`, and write buttons rendered with `hidden` |
+| Anonymous `GET /ui/app.js` | **200**; contains admin-session probe and sessionStorage; still no `innerHTML` |
+| Anonymous `GET /api/v1/services` | **200**, count **5** |
+| Anonymous `GET /api/v1/incidents` | **200**, count **7** |
+| Anonymous `GET /api/v1/admin/session` | **401** |
+| Anonymous `POST /api/v1/services` | **401**; service count stayed **5** |
+| Anonymous `DELETE /api/v1/incidents/whatever` | **401** |
+| Wrong-password admin probe | **401** |
+| Correct-password admin probe | **200**, `{"authenticated": true}` |
+| Correct-password `POST /api/v1/services` | **201** for temporary `auth-smoke-test`; list count became **6** |
+| Cleanup of smoke-test row | Deleted through admin PostgreSQL session; service count restored to **5** |
+| Data retained | Existing 5 services, 7 incidents, 19 updates remain; Postgres and app healthy; migration exited 0 |
+
+Unit validation: Python suite **64 tests discovered, 48 passed, 16 local PostgreSQL tests skipped**; JavaScript syntax check passed; CI runs full PostgreSQL tests. The credential itself is managed privately and is not present in Git, logs, HTML input defaults, or this evidence.
