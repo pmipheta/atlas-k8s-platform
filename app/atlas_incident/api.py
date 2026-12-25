@@ -349,6 +349,10 @@ def create_app(
     async def prometheus_metrics() -> Response:
         return Response(content=metrics.render(version), media_type="text/plain; version=0.0.4; charset=utf-8")
 
+    @app.get("/api/v1/admin/session")
+    async def admin_session() -> dict[str, bool]:
+        return {"authenticated": True}
+
     @app.post("/api/v1/services", status_code=201)
     async def create_service(request: Request) -> Response:
         body = await _decode_json(request, CreateServiceRequest)

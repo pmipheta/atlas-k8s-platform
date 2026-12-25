@@ -13,7 +13,7 @@ The application is deliberately small; the engineering value is in the security 
 - **Database authority is split.** Ordinary requests use `atlas_runtime`; schema migrations and grants use a short-lived administrative identity. The runtime role cannot change DDL, delete rows, alter the append-only update history, read the migration ledger or perform superuser-level role management.
 - **Synchronous database work stays off the event loop.** `run_in_threadpool` protects health/readiness responsiveness while PostgreSQL is unavailable, so Kubernetes liveness does not restart Pods during a failover.
 - **Credentials stay outside Git and application responses.** AWS uses Pod Identity and Secrets Manager. VPS demo secrets are only in a mode-0600 ignored environment file on the host and in process environment supplied by Compose.
-- **A public route is authenticated and encrypted at the edge.** AWS uses ALB + ACM + the application's Basic Auth. VPS uses existing Traefik + Let's Encrypt + bcrypt Basic Auth; the app container publishes no host port.
+- **Public viewing is separate from privileged mutation.** AWS uses ALB + ACM + the application's Basic Auth. The VPS demo is public read-only through Traefik + Let's Encrypt; every write method and the admin-session probe require bcrypt Basic Auth. The app publishes no host port.
 - **Evidence is measured, including failures.** Reports state transient HTTP 500/timeouts during failover rather than claiming zero downtime.
 
 ## Logical application layers
@@ -25,7 +25,7 @@ Browser
         ▼
 Transport security
   AWS: ALB TLS → ACM → ingress NetworkPolicy → app
-  VPS: Traefik TLS → existing Docker bridge → app
+  VPS: Traefik TLS → public GET/HEAD/OPTIONS reads; writes require bcrypt Basic Auth
         │
         ▼
 FastAPI middleware
@@ -162,19 +162,19 @@ Hostname DNS: `atlas.srv1971066.hstgr.cloud` → `187.53.138.41`.
 
 ```mermaid
 flowchart TB
-  U[Browser] -->|HTTPS 443 + bcrypt Basic Auth| T[Existing host-mode Traefik on VPS]
+  U[Browser] -->|HTTPS 443: public GET/HEAD/OPTIONS; bcrypt Basic Auth on writes| T[Existing host-mode Traefik on VPS]
   T -->|Let's Encrypt ACME| LE[Certificate authority]
   T -->|atlas_edge bridge → app:8080| APP[Atlas app container, non-root, read-only rootfs]
   APP -->|atlas_backend internal bridge, sslmode=prefer| DB[(PostgreSQL 17.7 container)]
   DB --- VOL[(atlas_pgdata named volume)]
   MIG[One-shot migrate container] -->|owner/admin DSN, apply migrations + reconcile grants| DB
-  U -->|authenticated API /ui| APP
+  T -->|public read-only UI/API| APP
   GH[GitHub main] -->|clone/build AMD64 image locally on VPS| APP
 ```
 
 | Concern | VPS demo implementation | AWS reference comparison |
 |---|---|---|
-| Ingress | Existing Traefik v3.7.13 already listens 80/443, redirects to HTTPS, resolves Let's Encrypt for the hostname, applies bcrypt Basic Auth | ALB + ACM + app Basic Auth |
+| Ingress | Existing Traefik v3.7.13 listens 80/443, redirects to HTTPS, resolves Let's Encrypt. Public router serves GET/HEAD/OPTIONS reads; admin router requires bcrypt Basic Auth for all write methods and `/api/v1/admin/session`. App v0.8.1 shows read-only mode until Admin sign in, keeping the token in tab-scoped sessionStorage. | ALB + ACM + app Basic Auth on every path |
 | App route exposure | Traefik Docker provider labels; app container exposes port only inside Docker networks, no host port | ALB target to Pod IP:8080; app Service is cluster-internal |
 | Runtime | One app container, bounded CPU/memory/PIDs, non-root UID10001, read-only root filesystem, dropped capabilities, no-new-privileges | 2–4 Pods across nodes/AZs, HPA, PDB, zone spread |
 | Database | postgres:17.7-alpine, private internal network, persistent volume, no published port | RDS PostgreSQL Multi-AZ, private subnets, backups, managed TLS |
@@ -192,11 +192,11 @@ The VPS is **not** a replacement for the AWS reliability evidence: it has no ind
 - **GitHub Actions CI** runs application tests with a real PostgreSQL service, Kyverno policy tests, Helm/Kustomize validation, Terraform validation and Gitleaks. It does not deploy automatically to AWS or the VPS and does not publish to GHCR.
 - **AWS verification** evidence lives under `docs/evidence/` and covers durability restore, namespace/identity security, GitOps drift/rollback, monitoring, autoscaling/load, authenticated HTTPS UI/API and live Multi-AZ failover.
 - **Final live failover evidence:** both original runtime Pods stayed at restartCount 0; every health sample returned 200; readiness recovered; 6,149 of 6,189 authenticated load requests succeeded with 40 transient failures; all 1,778 created incidents persisted and the light UI/API returned 200 afterward. See [verified live record](resilience-verified.md).
-- **VPS demo** is verified separately through its public TLS endpoint, proxy authentication and persistence across container recreation; see [VPS deployment verification](vps-deployment-verification.md). Single-node behavior is not described as high availability.
+- **VPS demo** is verified separately through its public read-only TLS endpoint, Basic-Auth write boundary, admin UI session, least-privilege database role and persistence across container recreation; see [VPS deployment verification](vps-deployment-verification.md). Single-node behavior is not described as high availability.
 
 ## Deliberate limits
 
-- Shared Basic Auth credentials, not per-operator SSO/OIDC or role-based authorization.
+- Shared admin Basic credentials, not per-operator SSO/OIDC or role-based authorization. The VPS UI's read-only mode is a usability feature; Traefik's write-method/admin-probe router is the enforcement boundary.
 - No notification integrations (email/chat/phone) or external synthetic checks drive incidents; the product is a shared timeline/API, not a complete paging suite.
 - Prometheus metrics are process-local; there is no long-term metrics store or distributed tracing.
 - Single-NAT AWS profile trades availability for cost; VPS is intentionally single-host.

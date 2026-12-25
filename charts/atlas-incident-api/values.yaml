@@ -35,8 +35,8 @@ image:
   # Local development uses the locally built image name. Replace repository
   # with the ECR repository URI when publishing to AWS later.
   repository: atlas-api
-  # When empty, the chart uses .Chart.AppVersion (currently 0.8.0). Local
-  # images use explicit tags such as v0.8.0-local or v0.8.0-local-arm64.
+  # When empty, the chart uses .Chart.AppVersion (currently 0.8.1). Local
+  # images use explicit tags such as v0.8.1-local or v0.8.1-local-arm64.
   tag: ""
   pullPolicy: IfNotPresent
 

@@ -253,3 +253,9 @@ body { background: var(--bg); color: var(--text); }
 .muted { color: #475569; }
 ::selection { background: #A7F3D0; color: #052E16; }
 @media (max-width: 760px) { .rail { border-bottom-color: #E2E8F0; box-shadow: 0 2px 8px rgba(15,23,42,.04); } .topbar { background: #F8FAFC; box-shadow: none; border-bottom: 1px solid #E2E8F0; } }
+
+/* Public read-only / admin session controls */
+.access-badge { display: inline-flex; align-items: center; min-height: 30px; padding: 4px 10px; border: 1px solid #CBD5E1; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.access-badge.readonly { color: #475569; background: #F1F5F9; border-color: #CBD5E1; }
+.access-badge.admin { color: #065F46; background: #D1FAE5; border-color: #6EE7B7; }
+.access-note { margin: 0 0 12px; padding: 10px 12px; color: #475569; background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 13px; }
