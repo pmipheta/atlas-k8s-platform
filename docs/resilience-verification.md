@@ -1,6 +1,7 @@
 # Resilience and HTTPS ingress — live verification record
 
 Date:2026-12-25 local+07. Branch feature/resilience-ui at live configuration b310e0a (with session values commit594941c and later corrected admin ARN b310e0a). Approval: "I approve the resilience and HTTPS ingress test at up to about US$0.40/hour, capped at60 minutes." Fresh Terraform plan41 additions. Start apply03:16:33. At time of writing cleanup is running; final cleanup/inventory/Billing appended separately.
+> **Superseded outcome:** the later v0.8.0 retest passed real failover with zero Pod restarts. See [verified live record](resilience-verified.md). This file preserves the earlier partial verification/defect history.
 
 ## Result summary
 
