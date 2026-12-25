@@ -1,6 +1,5 @@
-# EKS values for the approved timed resilience and HTTPS ingress verification.
-# Non-secret session identifiers only. The generated UI login is read from
-# Secrets Manager by Pod Identity; no password is stored here or in Git.
+# EKS values for the approved final liveness retest of app/chart0.8.0.
+# Non-secret session identifiers only. Generated passwords stay in Secrets Manager.
 replicaCount: 2
 autoscaling:
   enabled: true
@@ -22,21 +21,20 @@ databasePool:
   timeoutSeconds: 5
 image:
   repository: 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api
-  tag: v0.7.0-arm64
+  tag: v0.8.0-arm64
   pullPolicy: IfNotPresent
 auth:
   enabled: true
-  secretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:atlas-learning-ui-login-MrHWm5
+  secretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:atlas-learning-ui-login-ccwSFa
 ingress:
-  enabled: true
+  enabled: false
   ingressClassName: alb
   host: atlas.local
-  certificateArn: arn:aws:acm:ap-southeast-2:182355603973:certificate/9af6895a-b78d-4d60-aa4b-b0e53a097c44
-  inboundCidrs:
-    - 58.8.10.107/32
+  certificateArn: ""
+  inboundCidrs: []
 store:
   backend: postgres
-  runtimeSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:atlas-learning-postgres-runtime-eNmMmf
+  runtimeSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:atlas-learning-postgres-runtime-RU9ftv
   databaseHost: atlas-learning-postgres.ch4uqymacveh.ap-southeast-2.rds.amazonaws.com
   databaseName: atlas
   databasePort: 5432
@@ -44,18 +42,14 @@ store:
   awsRegion: ap-southeast-2
 databaseMigrations:
   enabled: true
-  adminSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:rds!db-f0b65254-9621-44d3-a9fb-517fae8b5868-JGJdGg
+  adminSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:rds!db-dd618691-9961-49ab-bc39-17e42ab5fff0-D8BncZ
 networkPolicies:
   enabled: true
   allowAwsApiEgress: true
   allowPodIdentityAgentEgress: true
   allowDatabaseEgress: true
   allowMetricsScrapeIngress: false
-  allowLoadBalancerIngress: true
-  loadBalancerIngressCidrs:
-    - 10.42.0.0/24
-    - 10.42.1.0/24
-    - 10.42.2.0/24
+  allowLoadBalancerIngress: false
 serviceMonitor:
   enabled: false
 resources:
