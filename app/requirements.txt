@@ -1,8 +1,8 @@
-fastapi==0.141.1
+fastapi==0.168.4
 boto3==1.45.6
-pydantic==2.12.3
+pydantic==2.14.4
 psycopg[binary]==3.3.10
 psycopg-pool==3.3.4
 tzdata==2026.6
-starlette==0.52.1
-uvicorn==0.52.1
+starlette==1.11.2
+uvicorn==0.58.0
