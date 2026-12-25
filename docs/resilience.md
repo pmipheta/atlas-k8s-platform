@@ -1,6 +1,6 @@
 # Resilience implementation and verification plan
 
-Status: **live verification on2026-12-25 was partial and exposed an unresolved-then defect.** HTTPS/auth passed,Pod replacement recovered,RDS Multi-AZ failover completed with observed outage; both app containers restarted after liveness timed out because synchronous DB work blocked the event loop. **Local fix implemented on0.7.1** moving all store calls to worker threads with regressions; live failover retest with new image still requires fresh approval. All paid resources are cleaned up and independently verified. See [live record](resilience-verification.md).
+Status: **live failover verified on2026-12-25 with0.8.0** — both original runtime Pods stayed restartCount0, `/healthz` never failed during failover, readiness recovered, authenticated load succeeded with measured transient errors and all1778 created incidents persisted. Earlier0.7.0 live run exposed liveness blocking;0.7.1 offload fix and0.8.0 light console final image passed CI and live failover. All paid resources cleaned up. See [verified live record](resilience-verified.md).
 
 ## Implemented controls
 

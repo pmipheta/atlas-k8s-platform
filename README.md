@@ -75,7 +75,7 @@ Database migrations and role provisioning now run under a separate migration Pod
 
 Chart0.6.0 adds an optional CPU-based HorizontalPodAutoscaler and an in-cluster, standard-library load generator using the approved image. EKS managed metrics-server supplied live CPU metrics. Approved verified run: HPA scaled **1→3→4→1** replicas, Argo stayed Synced/Healthy, and **7,726/7,726 requests succeeded** with zero HTTP/transport errors while CPU reached480%. Latency rose under deliberate saturation: p50 **584.71ms**, p95 **1913.76ms**, p99 **2945.13ms**, max4618.51ms. All paid resources are destroyed and independently verified clean. See [autoscaling verification](docs/autoscaling.md).
 
-### Resilience and authenticated ingress/frontend — HTTPS verified live; resilience fix pending live retest
+### Resilience and authenticated ingress/frontend — verified live
 
 Bounded PostgreSQL pooling,Multi-AZ RDS,zone spread,PodDisruptionBudget and optional HTTPS ALB ingress are implemented. App0.8.0 redesigns the authenticated console using ui-ux-pro-max: dense dark Operations App Shell, incident filters/search, table + detail timeline, error-summary dialogs and responsive screenshots under docs/evidence/ui. [UI redesign](docs/ui-design.md). Live verification passed for authenticated HTTPS UI/API through ALB with401 rejection for unauthenticated requests and201 incident creation. Multi-AZ failover completed with observed outage and recovery,but **both app containers were restarted by Kubernetes liveness during the outage**: blocking database work stalled health endpoints. Pod replacement recovered in about26seconds; valid load tests did not complete. A follow-up app/chart0.7.1 fix moves all synchronous store work off the FastAPI event loop into worker threads, with blocking-ping and off-thread regression tests passing locally. **Live failover re-verification of the fix is still pending fresh approval.** All paid resources are destroyed and independently verified clean. See [live verification](docs/resilience-verification.md), [resilience notes](docs/resilience.md) and [ingress/frontend notes](docs/ingress.md).
 
@@ -187,6 +187,7 @@ Changes are developed on feature branches and proposed through pull requests. Th
 - [Resilience and ingress live verification — partial, defective restart](docs/resilience-verification.md)
 - [Liveness retest attempt v0.7.1 — aborted before validation, cleanup verified](docs/liveness-retest.md)
 - [v0.8.0 retest — light UI delivered; failover aborted, cleanup verified](docs/liveness-retest-0.8.0.md)
+- [Resilience and0.8.0 live failover — verified pass](docs/resilience-verified.md)
 - [Terraform infrastructure](infra/terraform/README.md)
 - [Application guide](app/README.md)
 - [Helm chart guide](charts/atlas-incident-api/README.md)

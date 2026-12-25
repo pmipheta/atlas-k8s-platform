@@ -1,0 +1,5 @@
+2026-12-25 19:29 local +07 / 12:29 UTC
+POD atlas-atlas-incident-api-7c87f57fd5-n2dhl phase=Running restarts=0 node=ip-10-42-42-213 started=2026-12-25T12:20:27Z
+POD atlas-atlas-incident-api-7c87f57fd5-sb28s phase=Running restarts=0 node=ip-10-42-19-115 started=2026-12-25T12:20:09Z
+HPA desired=2 current=2
+Both original Pods remained running through failover. Startup probe connection-refused events for HPA-created Pods occurred earlier during normal scale-up; no liveness failures or restarts of original Pods during failover.
