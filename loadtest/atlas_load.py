@@ -9,8 +9,10 @@ inserts through the public HTTP API. It never connects directly to PostgreSQL.
 from __future__ import annotations
 
 import argparse
+import base64
 import collections
 import json
+import os
 import random
 import secrets
 import threading
@@ -29,8 +31,9 @@ def percentile(values: list[float], fraction: float) -> float:
 
 
 class LoadRun:
-    def __init__(self, base_url: str, workers: int, duration: float, timeout: float) -> None:
+    def __init__(self, base_url: str, workers: int, duration: float, timeout: float, username: str = "", password: str = "") -> None:
         self.base_url = base_url.rstrip("/")
+        self.auth_header = "Basic " + base64.b64encode((username + ":" + password).encode("utf-8")).decode("ascii") if username else ""
         self.workers = workers
         self.duration = duration
         self.timeout = timeout
@@ -42,11 +45,14 @@ class LoadRun:
 
     def request(self, method: str, path: str, body: dict[str, Any] | None = None) -> tuple[int, Any]:
         payload = None if body is None else json.dumps(body).encode("utf-8")
+        headers = {"Content-Type": "application/json", "Accept": "application/json", "Connection": "close"}
+        if self.auth_header:
+            headers["Authorization"] = self.auth_header
         request = urllib.request.Request(
             self.base_url + path,
             data=payload,
             method=method,
-            headers={"Content-Type": "application/json", "Accept": "application/json", "Connection": "close"},
+            headers=headers,
         )
         with urllib.request.urlopen(request, timeout=self.timeout) as response:
             raw = response.read()
@@ -122,6 +128,7 @@ class LoadRun:
             "service_id": self.service_id,
             "base_url": self.base_url,
             "workers": self.workers,
+            "basic_auth_enabled": bool(self.auth_header),
             "duration_requested_seconds": self.duration,
             "duration_actual_seconds": round(elapsed, 3),
             "requests_total": total,
@@ -147,10 +154,14 @@ def main() -> int:
     parser.add_argument("--workers", type=int, default=16)
     parser.add_argument("--duration", type=float, default=180.0, help="Load duration in seconds")
     parser.add_argument("--timeout", type=float, default=5.0, help="Per-request timeout seconds")
+    parser.add_argument("--basic-username", default=os.getenv("ATLAS_LOAD_USERNAME", ""), help="Optional Basic auth user; prefer env ATLAS_LOAD_USERNAME")
+    parser.add_argument("--basic-password", default=os.getenv("ATLAS_LOAD_PASSWORD", ""), help="Optional Basic auth secret; prefer env ATLAS_LOAD_PASSWORD")
     args = parser.parse_args()
+    if bool(args.basic_username) != bool(args.basic_password):
+        parser.error("both username and password must be supplied for Basic auth")
     if not 1 <= args.workers <= 128 or not 1 <= args.duration <= 1800 or not 0.2 <= args.timeout <= 60:
         parser.error("workers 1-128, duration 1-1800 seconds, timeout 0.2-60 seconds")
-    result = LoadRun(args.base_url, args.workers, args.duration, args.timeout).run()
+    result = LoadRun(args.base_url, args.workers, args.duration, args.timeout, args.basic_username, args.basic_password).run()
     print(json.dumps(result, sort_keys=True), flush=True)
     return 0
 

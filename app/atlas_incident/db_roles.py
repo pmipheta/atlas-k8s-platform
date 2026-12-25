@@ -143,5 +143,9 @@ def migrate_then_provision_runtime_role(
     """
     from .postgres import PostgresStore
 
-    PostgresStore(admin_dsn, connect_timeout=connect_timeout).migrate()
+    store = PostgresStore(admin_dsn, connect_timeout=connect_timeout, pool_max_size=2)
+    try:
+        store.migrate()
+    finally:
+        store.close()
     provision_runtime_role(admin_dsn, password=password, role=role, connect_timeout=connect_timeout)

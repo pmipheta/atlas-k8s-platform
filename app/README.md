@@ -4,9 +4,9 @@ Atlas Incident API is a small incident-management service written in Python with
 
 ## Status
 
-**Current source version: 0.6.1.** Adds separate least-privilege runtime database role and privileged migration CLI, with a fix for idempotent provisioning under RDS non-superuser privileges. API serving Pods run with `DATABASE_MIGRATE_ON_STARTUP=false` and a restricted runtime credential; migrations and grant resets happen in the separate migration process. Verified live on RDS in [hardening verification](../docs/hardening-verification.md).
+**Current source version: 0.8.0.** Includes bounded PostgreSQL pooling, event-loop offload for outage liveness, optional HTTP Basic authentication, and a light-only authenticated operator console redesigned with ui-ux-pro-max. **Live failover verified on2026-12-25:** original Pods restartCount0, health200 throughout, authenticated load succeeded with transient errors and all1778 incidents persisted. See [verified live record](../docs/resilience-verified.md), [UI design](../docs/ui-design.md).
 
-The service is covered by Python unit, HTTP and PostgreSQL integration tests using standard-library unittest and FastAPI TestClient. Local Windows run: **50 tests discovered, 35 passed and 15 PostgreSQL integration tests skipped** because the sandbox blocked starting PostgreSQL. GitHub Actions runs the complete suite against real postgres:17.7, including non-superuser idempotency regression tests. Earlier 0.3.0 container evidence remains historical.
+The service is covered by Python unit,HTTP and PostgreSQL integration tests using unittest and FastAPI TestClient. Local Windows run: **63 tests discovered,47 passed and16 PostgreSQL tests skipped** because the sandbox blocked PostgreSQL startup. GitHub Actions runs the full suite against real postgres:17.7,including pooling,restricted-role and RDS-like non-superuser regression checks.
 
 **Storage modes:** default ${ATLAS_STORE_BACKEND=memory} keeps data in process memory; restarting loses records and replicas do not share it. Set ${ATLAS_STORE_BACKEND=postgres} with an explicit ${DATABASE_URL} to use shared durable PostgreSQL. PostgreSQL mode requires a reachable database before startup completes. Keep one replica until multi-replica operation has been load-tested.
 

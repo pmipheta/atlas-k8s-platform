@@ -1,0 +1,1 @@
+Authenticated GET /api/v1/incidents via localhost port-forward to recovered Service: incident_count=1778, latest=inc_2011dc0abb8de01d investigating. Authenticated GET /ui: HTTP200, meta color-scheme=light, Atlas Incident Console present. This equals incidents_created=1778 in load report.

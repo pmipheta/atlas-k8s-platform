@@ -1,0 +1,1 @@
+available	True	ap-southeast-2b	ap-southeast-2a

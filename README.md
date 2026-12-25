@@ -75,6 +75,10 @@ Database migrations and role provisioning now run under a separate migration Pod
 
 Chart0.6.0 adds an optional CPU-based HorizontalPodAutoscaler and an in-cluster, standard-library load generator using the approved image. EKS managed metrics-server supplied live CPU metrics. Approved verified run: HPA scaled **1→3→4→1** replicas, Argo stayed Synced/Healthy, and **7,726/7,726 requests succeeded** with zero HTTP/transport errors while CPU reached480%. Latency rose under deliberate saturation: p50 **584.71ms**, p95 **1913.76ms**, p99 **2945.13ms**, max4618.51ms. All paid resources are destroyed and independently verified clean. See [autoscaling verification](docs/autoscaling.md).
 
+### Resilience and authenticated ingress/frontend — verified live
+
+Bounded PostgreSQL pooling,Multi-AZ RDS,zone spread,PodDisruptionBudget and optional HTTPS ALB ingress are implemented. App0.8.0 redesigns the authenticated console using ui-ux-pro-max: a **light-only** dense Operations App Shell with incident filters/search, table + detail timeline, error-summary dialogs and responsive screenshots under docs/evidence/ui ([UI redesign](docs/ui-design.md)). Live verification passed authenticated HTTPS UI/API through ALB; v0.8.0 then passed real Multi-AZ failover with both original Pods **restartCount0**, `/healthz`200 on every sample, **6,149 successful** requests versus **40 transient failures** during failover, and **1,778 persisted incidents** afterward. All paid resources are destroyed and independently verified clean. See [verified live record](docs/resilience-verified.md), [resilience notes](docs/resilience.md) and [ingress/frontend notes](docs/ingress.md).
+
 ### Observability
 
 The application exposes Prometheus-format metrics at `/metrics`. On branch `feature/observability`, a tuned kube-prometheus-stack deployment was verified live: Prometheus scraped Atlas metrics, Grafana provisioned the seven-panel Atlas API Overview dashboard, and all four alert rules evaluated. The verification environment was destroyed afterward. See [observability design](docs/observability.md) and [live verification](docs/observability-verification.md).
@@ -154,12 +158,12 @@ Changes are developed on feature branches and proposed through pull requests. Th
 
 ## Known limitations
 
-- The REST API itself has no end-user authentication; any deployed public ingress must enforce application authentication before exposing API or UI routes. A private authenticated frontend is being added separately from the verified API.
+- New app source includes optional HTTP Basic authentication and a static `/ui` console, verified live behind temporary HTTPS ALB. Credentials are single shared Basic auth,not enterprise SSO/OIDC; the temporary ingress certificate was self-signed and deleted after verification.
 - Argo CD, Kyverno, observability and autoscaling controllers are installed only during timed verification sessions; the platform does not run continuously.
 - Latency histograms and end-to-end tracing are not implemented; current application metrics cover request counts by route/status and incident counts.
-- RDS is Single-AZ with one-day backups in the base cost-controlled configuration. Opt-in high-availability, disruption budgets, zone spreading and failure testing are still to be completed.
-- No public or authenticated ingress and no browser user interface are implemented yet.
-- The database store opens one connection per operation; connection pooling and load-tested RDS sizing remain to be completed.
+- RDS is Single-AZ with one-day backups by default. Multi-AZ failover was tested live once; app liveness restarted containers during the outage, so zero-restart resilience is not achieved. See [live verification](docs/resilience-verification.md).
+- Authenticated UI/HTTPS ALB testing passed and was destroyed; no public endpoint remains. Production SSO/custom domain/publicly trusted certificate are not configured.
+- Database access uses a bounded pool per Pod. Sustained mixed-workload sizing and clean reconnect without blocking the HTTP event loop still need live verification/fix.
 - The values file for a timed deployment contains non-secret identifiers for that session's RDS instance and must be regenerated for a later session.
 
 ## Documentation
@@ -176,6 +180,14 @@ Changes are developed on feature branches and proposed through pull requests. Th
 - [Security hardening and CI (verified live on branch; PR under review)](docs/hardening-ci.md)
 - [Hardening live verification and cleanup](docs/hardening-verification.md)
 - [Autoscaling and load testing — verified live and cleaned up](docs/autoscaling.md)
+- [Resilience implementation and verification plan](docs/resilience.md)
+- [Operator console redesign — ui-ux-pro-max](docs/ui-design.md)
+- [UI screenshots from local preview](docs/evidence/ui/console-desktop-1440.png)
+- [Authenticated HTTPS ingress and operator console](docs/ingress.md)
+- [Resilience and ingress live verification — partial, defective restart](docs/resilience-verification.md)
+- [Liveness retest attempt v0.7.1 — aborted before validation, cleanup verified](docs/liveness-retest.md)
+- [v0.8.0 retest — light UI delivered; failover aborted, cleanup verified](docs/liveness-retest-0.8.0.md)
+- [Resilience and0.8.0 live failover — verified pass](docs/resilience-verified.md)
 - [Terraform infrastructure](infra/terraform/README.md)
 - [Application guide](app/README.md)
 - [Helm chart guide](charts/atlas-incident-api/README.md)

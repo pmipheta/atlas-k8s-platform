@@ -107,6 +107,19 @@ jobs:
           hpa = next(d for d in docs if d['kind'] == 'HorizontalPodAutoscaler')
           assert hpa['spec']['minReplicas'] == '1' and hpa['spec']['maxReplicas'] == '4'
           assert 'replicas' not in deployment['spec'], 'HPA-owned Deployment must omit fixed replicas'
+          assert runtime_env['DB_POOL_MAX_SIZE'] == '10' and runtime_env['DB_POOL_TIMEOUT'] == '5'
+          assert runtime_env['ATLAS_AUTH_REQUIRED'] == 'true'
+          assert runtime_env['ATLAS_AUTH_SECRET_ARN'].endswith('-Test02')
+          ingress = next(d for d in docs if d['kind'] == 'Ingress')
+          ingress_annotations = ingress['metadata']['annotations']
+          assert ingress_annotations['alb.ingress.kubernetes.io/listen-ports'] == '[{"HTTP":80},{"HTTPS":443}]'
+          assert ingress_annotations['alb.ingress.kubernetes.io/certificate-arn'].startswith('arn:aws:acm:')
+          assert ingress_annotations['alb.ingress.kubernetes.io/inbound-cidrs'] == '203.0.113.10/32'
+          pdb = next(d for d in docs if d['kind'] == 'PodDisruptionBudget')
+          assert pdb['spec']['minAvailable'] == '1'
+          assert deployment['spec']['template']['spec']['topologySpreadConstraints'][0]['topologyKey'] == 'topology.kubernetes.io/zone'
+          netpol = next(d for d in docs if d['kind'] == 'NetworkPolicy' and d['metadata']['name'].endswith('-allow-namespace-ingress'))
+          assert any(rule.get('from') and rule['from'][0].get('ipBlock', {}).get('cidr') == '10.42.0.0/24' for rule in netpol['spec']['ingress'])
           print('Runtime Pod receives only runtime ARN; migration hook has separate admin identity')
           PY
       - name: Kustomize render of GitOps observability configuration

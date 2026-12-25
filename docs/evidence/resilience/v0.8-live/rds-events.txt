@@ -1,0 +1,7 @@
+2026-12-25T12:15:13.619000+00:00	Finished applying modification to convert to a Multi-AZ DB Instance
+2026-12-25T12:16:17.967000+00:00	Backing up DB instance
+2026-12-25T12:18:50.218000+00:00	Finished DB Instance backup
+2026-12-25T12:21:37.016000+00:00	Multi-AZ instance failover started.
+2026-12-25T12:21:54.544000+00:00	DB instance restarted
+2026-12-25T12:22:11.649000+00:00	The user requested a failover of the DB instance.
+2026-12-25T12:22:11.649000+00:00	Multi-AZ instance failover completed

@@ -160,6 +160,104 @@
           "maximum": 3600
         }
       }
+    },
+    "databasePool": {
+      "type": "object",
+      "properties": {
+        "minSize": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32
+        },
+        "maxSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "timeoutSeconds": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 30
+        }
+      }
+    },
+    "topologySpread": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "topologyKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxSkew": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "whenUnsatisfiable": {
+          "type": "string",
+          "enum": [
+            "DoNotSchedule",
+            "ScheduleAnyway"
+          ]
+        }
+      }
+    },
+    "podDisruptionBudget": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "minAvailable": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
+    },
+    "auth": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "secretArn": {
+          "type": "string",
+          "pattern": "^$|^arn:aws:secretsmanager:"
+        }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "ingressClassName": {
+          "type": "string",
+          "enum": [
+            "alb"
+          ]
+        },
+        "host": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 253
+        },
+        "certificateArn": {
+          "type": "string",
+          "pattern": "^$|^arn:aws:acm:[a-z0-9-]+:[0-9]{12}:certificate/[A-Za-z0-9-]+$"
+        },
+        "inboundCidrs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "allOf": [

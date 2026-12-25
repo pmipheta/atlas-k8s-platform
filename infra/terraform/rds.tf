@@ -76,7 +76,7 @@ resource "aws_db_instance" "atlas" {
   allocated_storage      = var.rds_allocated_storage_gib
   storage_type           = "gp3"
   storage_encrypted      = true
-  multi_az               = false
+  multi_az               = var.rds_multi_az
   publicly_accessible    = false
   db_subnet_group_name   = aws_db_subnet_group.atlas.name
   vpc_security_group_ids = [aws_security_group.rds.id]

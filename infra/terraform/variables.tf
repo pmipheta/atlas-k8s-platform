@@ -168,3 +168,19 @@ variable "atlas_runtime_db_username" {
     error_message = "atlas_runtime_db_username must be a lowercase restricted role name and must not be atlas_admin."
   }
 }
+
+variable "rds_multi_az" {
+  description = "Opt-in Multi-AZ standby for resilience verification. Increases RDS cost; default single-AZ remains the budget profile."
+  type        = bool
+  default     = false
+}
+
+variable "atlas_ui_username" {
+  description = "Operator console Basic authentication username stored in the generated login secret."
+  type        = string
+  default     = "atlas-operator"
+  validation {
+    condition     = can(regex("^[A-Za-z0-9._-]{1,64}$", var.atlas_ui_username))
+    error_message = "atlas_ui_username must be 1-64 letters, digits, dot, underscore, or hyphen."
+  }
+}

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#F8FAFC">
+  <title>Atlas Incident Console</title>
+  <link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to incident workspace</a>
+  <div class="app-shell">
+    <aside class="rail" aria-label="Console navigation">
+      <a class="brand" href="/ui" aria-label="Atlas Incident Console home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M12 2.8 21 20H3L12 2.8Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 9v5M12 16.6v.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+        <span>Atlas <small>Incident Console</small></span>
+      </a>
+      <div class="rail-status"><span id="connection-dot" class="status-dot" aria-hidden="true"></span><span id="connection">Connecting…</span></div>
+      <nav class="rail-nav" aria-label="Primary actions">
+        <button id="open-service-dialog" class="btn btn-primary rail-action" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Register service</button>
+        <button id="open-incident-dialog" class="btn btn-danger rail-action" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M12 4v10M12 18v1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Open incident</button>
+      </nav>
+      <nav class="rail-links" aria-label="Workspace sections">
+        <a href="#overview" class="rail-link active">Overview</a>
+        <a href="#incident-workspace" class="rail-link">Incident queue</a>
+        <a href="#service-registry" class="rail-link">Service registry</a>
+      </nav>
+      <div class="rail-foot">
+        <span class="eyebrow">Atlas Incident API</span>
+        <span id="service-version" class="mono muted">version —</span>
+        <p>Operate with clarity. Every update is timestamped and durable.</p>
+      </div>
+    </aside>
+
+    <div class="shell-main">
+      <header class="topbar">
+        <div><p class="eyebrow">OPERATIONS</p><h1>Incident response</h1></div>
+        <div class="topbar-actions"><span class="scope-note">Shared PostgreSQL timeline</span><button id="refresh" class="btn btn-secondary" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Refresh</span></button></div>
+      </header>
+
+      <main id="workspace" class="content" tabindex="-1">
+        <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+        <div id="load-error" class="error-banner" role="alert" hidden></div>
+
+        <section id="overview" aria-label="Incident summary" class="kpi-strip">
+          <article class="kpi kpi-open"><span class="kpi-label">Open incidents</span><strong id="stat-open">—</strong><span class="kpi-note">Investigating through monitoring</span></article>
+          <article class="kpi kpi-resolved"><span class="kpi-label">Resolved</span><strong id="stat-resolved">—</strong><span class="kpi-note">Closed with a complete timeline</span></article>
+          <article class="kpi kpi-services"><span class="kpi-label">Registered services</span><strong id="stat-services">—</strong><span class="kpi-note">Visible across replicas</span></article>
+        </section>
+
+        <section id="incident-workspace" class="workspace" aria-labelledby="queue-title">
+          <div class="queue-panel panel">
+            <div class="section-head"><div><p class="eyebrow">RESPONSE STREAM</p><h2 id="queue-title">Incident queue</h2></div><span id="result-count" class="result-count mono" aria-live="polite">— results</span></div>
+            <div class="filters" role="search" aria-label="Filter incidents">
+              <label class="field search-field"><span>Search</span><input id="filter-search" type="search" placeholder="Title, incident ID, or service" autocomplete="off"></label>
+              <label class="field"><span>Status</span><select id="filter-status"><option value="">All statuses</option><option value="open">Open only</option><option value="investigating">Investigating</option><option value="identified">Identified</option><option value="monitoring">Monitoring</option><option value="resolved">Resolved</option></select></label>
+              <label class="field"><span>Severity</span><select id="filter-severity"><option value="">All severities</option><option value="sev1">SEV1 · Critical</option><option value="sev2">SEV2 · High</option><option value="sev3">SEV3 · Moderate</option><option value="sev4">SEV4 · Low</option></select></label>
+            </div>
+            <div class="table-wrap" tabindex="0" aria-label="Scrollable incident table">
+              <table class="incident-table">
+                <caption class="sr-only">Incidents filtered by search, status and severity. Select a row to inspect its timeline.</caption>
+                <thead><tr><th scope="col">Severity</th><th scope="col">Incident</th><th scope="col">Status</th><th scope="col">Last updated</th></tr></thead>
+                <tbody id="incident-rows"><tr><td colspan="4" class="table-empty">Loading incidents…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <aside id="detail-panel" class="detail-panel panel" aria-label="Incident detail">
+            <div class="empty-detail" id="empty-detail">
+              <span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <h2>Select an incident</h2>
+              <p>Choose a row in the queue to see its response timeline and append an update.</p>
+            </div>
+            <div id="detail-content" hidden></div>
+          </aside>
+        </section>
+
+        <section id="service-registry" class="panel registry-panel" aria-labelledby="registry-title">
+          <div class="section-head"><div><p class="eyebrow">DIRECTORY</p><h2 id="registry-title">Service registry</h2></div><span class="muted small">Used by incident intake</span></div>
+          <ul id="service-list" class="service-list"><li class="empty">No services yet.</li></ul>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="service-dialog" class="modal-dialog" aria-labelledby="service-dialog-title">
+    <form id="service-form" class="modal-form" novalidate>
+      <div class="dialog-head"><div><p class="eyebrow">SERVICE DIRECTORY</p><h2 id="service-dialog-title">Register a service</h2></div><button class="icon-btn dialog-close" type="button" aria-label="Close register service dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+      <div id="service-error-summary" class="error-summary" role="alert" tabindex="-1" aria-labelledby="service-error-title" hidden><h3 id="service-error-title">There is a problem</h3><ul></ul></div>
+      <p class="dialog-intro">Register the owning service before opening incidents against it. The identifier is permanent and lowercase.</p>
+      <div class="form-grid">
+        <label class="field" for="service-id"><span>Identifier <small>required</small></span><input id="service-id" name="id" required minlength="2" maxlength="32" pattern="[a-z][a-z0-9-]{1,31}" placeholder="payments" autocomplete="off" aria-describedby="service-id-hint service-id-error"><small id="service-id-hint" class="hint">2–32 chars, starts with a letter: a–z, 0–9, hyphen.</small><small id="service-id-error" class="field-error" hidden></small></label>
+        <label class="field" for="service-name"><span>Display name <small>required</small></span><input id="service-name" name="name" required minlength="2" maxlength="80" placeholder="Payments API" aria-describedby="service-name-error"><small id="service-name-error" class="field-error" hidden></small></label>
+        <label class="field span-2" for="service-description"><span>Description <small>optional</small></span><input id="service-description" name="description" maxlength="280" placeholder="Purpose, owner, or escalation context" aria-describedby="service-description-error"><small id="service-description-error" class="field-error" hidden></small></label>
+      </div>
+      <div class="dialog-actions"><button class="btn btn-secondary dialog-close" type="button">Cancel</button><button class="btn btn-primary" type="submit">Register service</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="incident-dialog" class="modal-dialog" aria-labelledby="incident-dialog-title">
+    <form id="incident-form" class="modal-form" novalidate>
+      <div class="dialog-head"><div><p class="eyebrow">NEW INCIDENT</p><h2 id="incident-dialog-title">Open an incident</h2></div><button class="icon-btn dialog-close" type="button" aria-label="Close open incident dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+      <div id="incident-error-summary" class="error-summary" role="alert" tabindex="-1" aria-labelledby="incident-error-title" hidden><h3 id="incident-error-title">There is a problem</h3><ul></ul></div>
+      <p class="dialog-intro">Record the first observation. The incident opens as investigating and appears immediately in the queue.</p>
+      <div class="form-grid">
+        <label class="field span-2" for="incident-service"><span>Affected service <small>required</small></span><select id="incident-service" name="service_id" required aria-describedby="incident-service-error"><option value="">Register a service first</option></select><small id="incident-service-error" class="field-error" hidden></small></label>
+        <label class="field span-2" for="incident-title"><span>Title <small>required</small></span><input id="incident-title" name="title" required minlength="3" maxlength="120" placeholder="Checkout errors elevated" aria-describedby="incident-title-error"><small id="incident-title-error" class="field-error" hidden></small></label>
+        <label class="field" for="incident-severity"><span>Severity <small>required</small></span><select id="incident-severity" name="severity" required><option value="sev1">SEV1 · Critical</option><option value="sev2" selected>SEV2 · High</option><option value="sev3">SEV3 · Moderate</option><option value="sev4">SEV4 · Low</option></select></label>
+        <label class="field" for="incident-message"><span>Opening message <small>optional</small></span><textarea id="incident-message" name="message" maxlength="2000" rows="3" placeholder="What was observed?"></textarea></label>
+      </div>
+      <div class="dialog-actions"><button class="btn btn-secondary dialog-close" type="button">Cancel</button><button class="btn btn-danger" type="submit">Open incident</button></div>
+    </form>
+  </dialog>
+
+  <script src="/ui/app.js" defer></script>
+</body>
+</html>

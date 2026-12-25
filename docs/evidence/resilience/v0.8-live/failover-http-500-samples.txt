@@ -1,0 +1,2 @@
+Load report: total6189, successful_2xx6149, http_errors_by_status {500:2}, transport_errors {TimeoutError:38}, total failed40 (0.65%). incident creations succeeded1778.
+Liveness direct Pod /healthz:0 non-200 samples throughout. Readiness initial ERR TimeoutError then200 ready; no /healthz liveness kill, restartCount0 both original Pods.

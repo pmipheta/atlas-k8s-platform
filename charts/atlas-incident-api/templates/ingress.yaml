@@ -1,0 +1,44 @@
+{{- if .Values.ingress.enabled }}
+{{- if not .Values.ingress.certificateArn }}
+{{- fail "ingress.certificateArn is required when ingress.enabled=true (TLS is mandatory)" }}
+{{- end }}
+{{- if not .Values.ingress.inboundCidrs }}
+{{- fail "ingress.inboundCidrs must be a non-empty operator allowlist" }}
+{{- end }}
+{{- if not .Values.auth.enabled }}
+{{- fail "ingress.enabled requires auth.enabled so the public listener never exposes unauthenticated API routes" }}
+{{- end }}
+{{- if not (has .Values.ingress.ingressClassName (list "alb")) }}
+{{- fail "this chart supports only ingressClassName alb with AWS Load Balancer Controller" }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "atlas-incident-api.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "atlas-incident-api.labels" . | nindent 4 }}
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/backend-protocol: HTTP
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/certificate-arn: {{ .Values.ingress.certificateArn | quote }}
+    alb.ingress.kubernetes.io/inbound-cidrs: {{ join "," .Values.ingress.inboundCidrs | quote }}
+    alb.ingress.kubernetes.io/healthcheck-path: /readyz
+    alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=60
+spec:
+  ingressClassName: {{ .Values.ingress.ingressClassName }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "atlas-incident-api.fullname" . }}
+                port:
+                  name: http
+{{- end }}

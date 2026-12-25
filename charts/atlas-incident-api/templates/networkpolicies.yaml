@@ -92,6 +92,17 @@ spec:
       ports:
         - protocol: TCP
           port: {{ .Values.containerPort }}
+    {{- if .Values.networkPolicies.allowLoadBalancerIngress }}
+    # ALB controller uses IP targets; public-subnet load-balancer nodes connect to Pod IPs.
+    - from:
+        {{- range .Values.networkPolicies.loadBalancerIngressCidrs }}
+        - ipBlock:
+            cidr: {{ . | quote }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.containerPort }}
+    {{- end }}
     {{- if .Values.networkPolicies.allowMetricsScrapeIngress }}
     - from:
         - namespaceSelector:

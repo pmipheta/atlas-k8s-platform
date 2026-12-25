@@ -13,13 +13,16 @@ import time
 import unicodedata
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, ValidationError
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from .auth import AuthSettings, verify_basic_authorization
 from .domain import (
     Incident,
     IncidentUpdate,
@@ -44,6 +47,8 @@ from .store import (
 MAX_BODY_BYTES = 8 * 1024
 MAX_ID_ATTEMPTS = 5
 DEFAULT_INITIAL_MESSAGE = "Incident opened."
+_STATIC_DIR = Path(__file__).with_name("static")
+_UI_CSP = "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'"
 SERVICE_ID_PATTERN = re.compile(r"^[a-z][a-z0-9-]{1,31}$")
 
 
@@ -224,6 +229,7 @@ def create_app(
     now: Any = None,
     id_generator: Any = None,
     logger: logging.Logger | None = None,
+    auth: AuthSettings | None = None,
 ) -> FastAPI:
     version = version if version is not None else os.getenv("ATLAS_VERSION", "dev")
     store = store or MemoryStore()
@@ -237,6 +243,12 @@ def create_app(
     async def lifespan(_: FastAPI):
         logger.info("server_started", extra={"fields": {"service": "atlas-incident-api", "version": version}})
         yield
+        close = getattr(store, "close", None)
+        if callable(close):
+            try:
+                close()
+            except Exception as exc:
+                logger.warning("store_close_failed", extra={"fields": {"error_type": type(exc).__name__}})
         logger.info("server_stopped", extra={"fields": {"service": "atlas-incident-api", "version": version}})
 
     app = FastAPI(title="Atlas Incident API", version=version, docs_url="/docs", redoc_url=None, lifespan=lifespan)
@@ -244,6 +256,7 @@ def create_app(
     app.state.metrics = metrics
     app.state.draining = draining
     app.state.version = version
+    app.state.auth_configured = auth is not None
 
     @app.exception_handler(ApiError)
     async def handle_api_error(_: Request, exc: ApiError) -> JSONResponse:
@@ -263,14 +276,26 @@ def create_app(
     async def observability(request: Request, call_next: Any) -> Response:
         request_id = secrets.token_hex(8)
         started = time.perf_counter()
-        try:
-            response: Response = await call_next(request)
-        except Exception:
-            logger.exception("unhandled_exception", extra={"fields": {"request_id": request_id}})
-            response = JSONResponse({"error": "internal server error"}, status_code=500)
+        public_probe = request.url.path in ("/healthz", "/readyz")
+        if auth is not None and not public_probe and not verify_basic_authorization(request.headers.get("authorization"), auth):
+            response: Response = Response(
+                content='{"error":"authentication required"}',
+                status_code=401,
+                media_type="application/json",
+                headers={"WWW-Authenticate": 'Basic realm="Atlas Incident Console", charset="UTF-8"'},
+            )
+        else:
+            try:
+                response = await call_next(request)
+            except Exception:
+                logger.exception("unhandled_exception", extra={"fields": {"request_id": request_id}})
+                response = JSONResponse({"error": "internal server error"}, status_code=500)
         response.headers["X-Request-ID"] = request_id
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
+        if request.url.path.startswith("/ui"):
+            response.headers["Content-Security-Policy"] = _UI_CSP
+            response.headers["Cache-Control"] = "no-store"
         if request.url.path != "/metrics":
             route = getattr(request.scope.get("route"), "path", None) or "unmatched"
             metrics.observe(route, request.method, response.status_code)
@@ -293,6 +318,18 @@ def create_app(
     async def service_info() -> dict[str, str]:
         return {"service": "atlas-incident-api", "version": version, "status": "ok"}
 
+    @app.get("/ui", include_in_schema=False)
+    async def operator_console() -> Response:
+        return Response(content=(_STATIC_DIR / "index.html").read_text(encoding="utf-8"), media_type="text/html; charset=utf-8")
+
+    @app.get("/ui/app.js", include_in_schema=False)
+    async def operator_console_script() -> Response:
+        return Response(content=(_STATIC_DIR / "app.js").read_text(encoding="utf-8"), media_type="text/javascript; charset=utf-8")
+
+    @app.get("/ui/style.css", include_in_schema=False)
+    async def operator_console_style() -> Response:
+        return Response(content=(_STATIC_DIR / "style.css").read_text(encoding="utf-8"), media_type="text/css; charset=utf-8")
+
     @app.get("/healthz")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
@@ -302,7 +339,7 @@ def create_app(
         if draining.is_set():
             return JSONResponse({"status": "draining"}, status_code=503)
         try:
-            store.ping()
+            await run_in_threadpool(store.ping)
         except Exception as exc:
             logger.warning("readiness_dependency_failed", extra={"fields": {"error": str(exc)}})
             return JSONResponse({"status": "not_ready"}, status_code=503)
@@ -320,7 +357,7 @@ def create_app(
         description = _optional_text(body.description, "description", 280)
         record = Service(id=sid, name=name, description=description, created_at=now())
         try:
-            store.create_service(record)
+            await run_in_threadpool(store.create_service, record)
         except AlreadyExistsError as exc:
             raise ApiError(409, "service already exists") from exc
         except Exception as exc:
@@ -331,7 +368,8 @@ def create_app(
     @app.get("/api/v1/services")
     async def list_services() -> dict[str, Any]:
         try:
-            services = [_service_json(item) for item in store.list_services()]
+            records = await run_in_threadpool(store.list_services)
+            services = [_service_json(item) for item in records]
         except Exception as exc:
             logger.exception("services_list_failed", extra={"fields": {"error": str(exc)}})
             raise ApiError(500, "could not list services") from exc
@@ -340,7 +378,8 @@ def create_app(
     @app.get("/api/v1/services/{service_id}")
     async def get_service(service_id: str) -> dict[str, Any]:
         try:
-            return _service_json(store.get_service(service_id))
+            record = await run_in_threadpool(store.get_service, service_id)
+            return _service_json(record)
         except NotFoundError as exc:
             raise ApiError(404, "service not found") from exc
         except Exception as exc:
@@ -358,7 +397,7 @@ def create_app(
             raise ApiError(422, str(exc)) from exc
         message = _message_text(body.message) if (body.message or "").strip() else DEFAULT_INITIAL_MESSAGE
         try:
-            store.get_service(sid)
+            await run_in_threadpool(store.get_service, sid)
         except NotFoundError as exc:
             raise ApiError(422, "service_id does not reference a registered service") from exc
         except Exception as exc:
@@ -388,7 +427,7 @@ def create_app(
                 updates=[IncidentUpdate(status=Status.INVESTIGATING, message=message, created_at=opened_at)],
             )
             try:
-                store.create_incident(candidate)
+                await run_in_threadpool(store.create_incident, candidate)
                 record = candidate
                 break
             except AlreadyExistsError:
@@ -422,7 +461,7 @@ def create_app(
             except ApiError as exc:
                 raise ApiError(422, "service_id filter must be 2-32 characters, start with a lowercase letter, and contain only lowercase letters, digits, or hyphens") from exc
         try:
-            records = store.list_incidents()
+            records = await run_in_threadpool(store.list_incidents)
         except Exception as exc:
             logger.exception("incidents_list_failed", extra={"fields": {"error": str(exc)}})
             raise ApiError(500, "could not list incidents") from exc
@@ -441,7 +480,8 @@ def create_app(
     @app.get("/api/v1/incidents/{incident_id}")
     async def get_incident(incident_id: str) -> dict[str, Any]:
         try:
-            return _incident_json(store.get_incident(incident_id))
+            record = await run_in_threadpool(store.get_incident, incident_id)
+            return _incident_json(record)
         except NotFoundError as exc:
             raise ApiError(404, "incident not found") from exc
         except Exception as exc:
@@ -458,7 +498,7 @@ def create_app(
         message = _message_text(body.message)
         update = IncidentUpdate(status=status, message=message, created_at=now())
         try:
-            updated = store.add_incident_update(incident_id, update)
+            updated = await run_in_threadpool(store.add_incident_update, incident_id, update)
         except NotFoundError as exc:
             raise ApiError(404, "incident not found") from exc
         except IncidentResolvedError as exc:

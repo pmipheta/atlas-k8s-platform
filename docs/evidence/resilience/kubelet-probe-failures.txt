@@ -1,0 +1,11 @@
+Last State:     Terminated
+
+Reason:       Error
+
+Exit Code:    137
+
+Warning  Unhealthy  117s (x3 over 2m17s)   kubelet            spec.containers{atlas-incident-api}: Liveness probe failed: Get "http://10.42.17.125:8080/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+
+Warning  Unhealthy  100s (x10 over 2m20s)  kubelet            spec.containers{atlas-incident-api}: Readiness probe failed: Get "http://10.42.17.125:8080/readyz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+
+Warning  Unhealthy  97s                    kubelet            spec.containers{atlas-incident-api}: Readiness probe failed: Get "http://10.42.17.125:8080/readyz": read tcp 10.42.21.149:57180->10.42.17.125:8080: read: connection reset by peer

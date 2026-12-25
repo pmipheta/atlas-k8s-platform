@@ -15,6 +15,7 @@ from typing import Any
 import psycopg
 from psycopg import errors
 from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 
 from .domain import Incident, IncidentUpdate, Service, Severity, Status, can_transition
 from .store import (
@@ -74,28 +75,79 @@ def validate_connect_timeout(value: int) -> int:
     return value
 
 
+def validate_pool_size(value: int, name: str, *, allow_zero: bool) -> int:
+    low = 0 if allow_zero else 1
+    if isinstance(value, bool) or not isinstance(value, int) or value < low or value > 32:
+        raise ValueError(f"{name} must be an integer from {low} to 32")
+    return value
+
+
+def validate_pool_timeout(value: float) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0.2 <= float(value) <= 30:
+        raise ValueError("database pool timeout must be seconds from 0.2 to 30")
+    return float(value)
+
+
 class PostgresStore:
     """Durable shared incident store implemented on PostgreSQL.
 
-    Connections are opened per operation with bounded connect timeout. The
-    driver uses libpq's standard PG* environment only when the DSN omits a
+    A bounded ConnectionPool reuses healthy connections across operations and
+    releases each transaction back to its calling thread. Bounded checkout
+    timeout prevents unbounded request pile-up if PostgreSQL is unavailable.
+    The driver uses libpq's standard PG* environment only when the DSN omits a
     corresponding field; the application passes an explicit DATABASE_URL.
     """
 
-    def __init__(self, dsn: str, *, connect_timeout: int = 5) -> None:
+    def __init__(
+        self,
+        dsn: str,
+        *,
+        connect_timeout: int = 5,
+        pool_min_size: int = 1,
+        pool_max_size: int = 10,
+        pool_timeout: float = 5.0,
+    ) -> None:
         if not isinstance(dsn, str) or not dsn.strip():
             raise ValueError("PostgresStore requires a non-empty database DSN")
         self._dsn = dsn.strip()
         self._connect_timeout = validate_connect_timeout(connect_timeout)
+        self._pool_min_size = validate_pool_size(pool_min_size, "database pool min size", allow_zero=True)
+        self._pool_max_size = validate_pool_size(pool_max_size, "database pool max size", allow_zero=False)
+        if self._pool_min_size > self._pool_max_size:
+            raise ValueError("database pool min size must not exceed max size")
+        self._pool_timeout = validate_pool_timeout(pool_timeout)
+        self._closed = False
+        self._pool = ConnectionPool(
+            conninfo=self._dsn,
+            kwargs={"connect_timeout": self._connect_timeout, "row_factory": dict_row},
+            min_size=self._pool_min_size,
+            max_size=self._pool_max_size,
+            timeout=self._pool_timeout,
+            open=False,
+        )
+        # Background workers establish connections; an operation checks one out
+        # with bounded timeout. Construction itself stays offline-safe so the
+        # HTTP process can expose liveness while readiness reports dependency loss.
+        self._pool.open(wait=False)
 
     @contextmanager
     def _connection(self) -> Iterator[psycopg.Connection[Any]]:
-        with psycopg.connect(
-            self._dsn,
-            connect_timeout=self._connect_timeout,
-            row_factory=dict_row,
-        ) as connection:
+        if self._closed:
+            raise RuntimeError("database pool is closed")
+        with self._pool.connection() as connection:
             yield connection
+
+    def pool_stats(self) -> dict[str, int]:
+        """Return non-sensitive pool counters for diagnostics and tests."""
+        stats = self._pool.get_stats()
+        return {key: int(stats.get(key, 0)) for key in ("pool_min", "pool_max", "pool_size", "pool_available", "requests_waiting", "requests_errors")}
+
+    def close(self, *, timeout: float = 5.0) -> None:
+        """Drain idle connections; in-flight transaction context managers still finish."""
+        if self._closed:
+            return
+        self._closed = True
+        self._pool.close(timeout=validate_pool_timeout(timeout))
 
     def migrate(self) -> None:
         """Apply pending schema migrations transactionally under an advisory lock."""
