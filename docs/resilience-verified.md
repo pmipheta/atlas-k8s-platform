@@ -4,7 +4,7 @@ Status: **PASSED for the approved live failover scenario.** App/chart0.8.0 ran o
 
 ## Deployed
 
-- ECR image v0.8.0-arm64 digest sha256:5a2e2ef09207f323571f768a208e3f04913f6b45192f75158612bee4c6926675; light-only ui-ux-pro-max console and event-loop offload.
+- ECR image v0.8.0-arm64 digest sha256:5a2e2ef09207f323571f768a208e3f04913f6b45192f75158612bee4c6926675; light-only console and event-loop offload.
 - Terraform plan37 additions applied; completed19:19:19. RDS creation including direct Multi-AZ took15m47s; state available MultiAZ=true,primary ap-southeast-2a,secondary later reported ap-southeast-2b after failover. Direct pinned Helm install completed19:20:17; migration hook succeeded with restricted runtime role and app auth enabled. No Argo/LBC installed during this test (direct Helm focus; GitOps/ALB already verified in earlier session).
 - Runtime two Pods Ready, zone-spread/PDB/HPA min2 max4 active; HPA CPU baseline6%. Generated UI login read from Secrets Manager by runtime Pod Identity. No DB admin credential exposed to runtime.
 

@@ -1,4 +1,4 @@
-/* Atlas Incident Console — tokens grounded in ui-ux-pro-max MASTER + pages/console.md */
+/* Atlas Incident Console — tokens grounded in persisted MASTER + pages/console.md */
 :root {
   --bg: #0F172A; --rail: #0B1220; --card: #111827; --raised: #172033;
   --border: #334155; --border-soft: #243044; --text: #F8FAFC; --muted: #CBD5E1; --quiet: #94A3B8;
@@ -177,7 +177,7 @@ footer { display: none; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
-/* ===== Light operations theme (ui-ux-pro-max light palette + data-dense-dashboard) ===== */
+/* ===== Light operations theme (light palette + data-dense dashboard) ===== */
 :root {
   color-scheme: light;
   --bg: #F8FAFC; --rail: #FFFFFF; --card: #FFFFFF; --raised: #F1F5F9;

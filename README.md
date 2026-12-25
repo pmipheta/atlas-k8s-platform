@@ -83,7 +83,7 @@ Chart0.6.0 adds an optional CPU-based HorizontalPodAutoscaler and an in-cluster,
 
 ### Resilience and authenticated ingress/frontend — verified live
 
-Bounded PostgreSQL pooling,Multi-AZ RDS,zone spread,PodDisruptionBudget and optional HTTPS ALB ingress are implemented. App0.8.0 redesigns the authenticated console using ui-ux-pro-max: a **light-only** dense Operations App Shell with incident filters/search, table + detail timeline, error-summary dialogs and responsive screenshots under docs/evidence/ui ([UI redesign](docs/ui-design.md)). Live verification passed authenticated HTTPS UI/API through ALB; v0.8.0 then passed real Multi-AZ failover with both original Pods **restartCount0**, `/healthz`200 on every sample, **6,149 successful** requests versus **40 transient failures** during failover, and **1,778 persisted incidents** afterward. All paid resources are destroyed and independently verified clean. See [verified live record](docs/resilience-verified.md), [resilience notes](docs/resilience.md) and [ingress/frontend notes](docs/ingress.md).
+Bounded PostgreSQL pooling,Multi-AZ RDS,zone spread,PodDisruptionBudget and optional HTTPS ALB ingress are implemented. App0.8.0 redesigns the authenticated console using a documented design system: a **light-only** dense Operations App Shell with incident filters/search, table + detail timeline, error-summary dialogs and responsive screenshots under docs/evidence/ui ([UI redesign](docs/ui-design.md)). Live verification passed authenticated HTTPS UI/API through ALB; v0.8.0 then passed real Multi-AZ failover with both original Pods **restartCount0**, `/healthz`200 on every sample, **6,149 successful** requests versus **40 transient failures** during failover, and **1,778 persisted incidents** afterward. All paid resources are destroyed and independently verified clean. See [verified live record](docs/resilience-verified.md), [resilience notes](docs/resilience.md) and [ingress/frontend notes](docs/ingress.md).
 
 ### Observability
 
@@ -187,7 +187,7 @@ Changes are developed on feature branches and proposed through pull requests. Th
 - [Hardening live verification and cleanup](docs/hardening-verification.md)
 - [Autoscaling and load testing — verified live and cleaned up](docs/autoscaling.md)
 - [Resilience implementation and verification plan](docs/resilience.md)
-- [Operator console redesign — ui-ux-pro-max](docs/ui-design.md)
+- [Operator console redesign](docs/ui-design.md)
 - [UI screenshots from local preview](docs/evidence/ui/console-desktop-1440.png)
 - [Authenticated HTTPS ingress and operator console](docs/ingress.md)
 - [Resilience and ingress live verification — partial, defective restart](docs/resilience-verification.md)

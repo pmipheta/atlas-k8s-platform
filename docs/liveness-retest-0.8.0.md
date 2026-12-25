@@ -1,10 +1,10 @@
 # v0.8.0 liveness retest — 2026-12-25 18:04–18:44 +07
 
-Status: **aborted before application rollout/failover; all paid resources removed and independently verified clean.** Approval: up to US$0.30 and 45 minutes; learner also requested a light-only frontend redesign using ui-ux-pro-max.
+Status: **aborted before application rollout/failover; all paid resources removed and independently verified clean.** Approval: up to US$0.30 and 45 minutes; learner also requested a light-only frontend redesign using a documented design system.
 
 ## Delivered
 
-- Light-only console commit f1f5f3a, ui-ux-pro-max design system persisted at design-system/atlas-incident-console/MASTER.md and pages/console.md. Light screenshots docs/evidence/ui/console-desktop-1440.png and console-compact-500.png. CI run 51774299954 all five jobs success.
+- Light-only console commit f1f5f3a, design system persisted at design-system/atlas-incident-console/MASTER.md and pages/console.md. Light screenshots docs/evidence/ui/console-desktop-1440.png and console-compact-500.png. CI run 51774299954 all five jobs success.
 - Built and pushed **v0.8.0-arm64**, ECR digest **sha256:5a2e2ef09207f323571f768a208e3f04913f6b45192f75158612bee4c6926675**. Includes event-loop offload liveness fix and redesigned light UI. ECR now retains seven images v0.3.0,v0.4.0,v0.5.0,v0.6.1,v0.7.0,v0.7.1,v0.8.0.
 - Session values commit f5dfaa4 target v0.8.0-arm64, auth enabled, two-replica source/HPA min2,max4,zone spread,PDB min1, no ingress/certificate/ALB.
 - Fresh plan:37 additions,0 change,0 destroy. Applied direct Helm (no LBC). Argo CD/Kyverno were installed for rollout but then uninstalled before testing to save teardown time; final test approach was direct pinned Helm after RDS readiness.
