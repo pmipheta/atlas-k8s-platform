@@ -1,0 +1,123 @@
+# Persistent Atlas demo for a single Linux VPS.
+# Secrets live only in deploy/vps/.env (mode 0600, ignored by git).
+# Existing host-mode Traefik discovers the app labels below; no Traefik restart,
+# published app port, or modification of the host's other Compose projects.
+name: atlas
+
+x-atlas-image: &atlas-image
+  image: atlas-api:vps-demo
+  build:
+    context: ../../app
+    dockerfile: Dockerfile
+    args:
+      VERSION: 0.8.0-vps
+
+services:
+  postgres:
+    image: postgres:17.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: atlas
+      POSTGRES_USER: atlas_admin
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set POSTGRES_ADMIN_PASSWORD in deploy/vps/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atlas_admin -d atlas"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 128
+
+  migrate:
+    <<: *atlas-image
+    restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=8m
+    entrypoint: ["python", "/app/bootstrap_runtime.py"]
+    environment:
+      DATABASE_ADMIN_URL: "postgresql://atlas_admin:${POSTGRES_ADMIN_PASSWORD}@postgres:5432/atlas?sslmode=prefer&connect_timeout=5"
+      DATABASE_RUNTIME_PASSWORD: ${ATLAS_RUNTIME_DB_PASSWORD:?set ATLAS_RUNTIME_DB_PASSWORD in deploy/vps/.env}
+      DATABASE_RUNTIME_ROLE: atlas_runtime
+      DB_CONNECT_TIMEOUT: "5"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./bootstrap_runtime.py:/app/bootstrap_runtime.py:ro
+    networks:
+      - backend
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 64
+
+  app:
+    <<: *atlas-image
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    environment:
+      PORT: "8080"
+      SHUTDOWN_TIMEOUT: "15s"
+      ATLAS_STORE_BACKEND: postgres
+      DATABASE_URL: "postgresql://atlas_runtime:${ATLAS_RUNTIME_DB_PASSWORD}@postgres:5432/atlas?sslmode=prefer&connect_timeout=5"
+      DATABASE_MIGRATE_ON_STARTUP: "false"
+      DB_CONNECT_TIMEOUT: "5"
+      DB_POOL_MIN_SIZE: "1"
+      DB_POOL_MAX_SIZE: "10"
+      DB_POOL_TIMEOUT: "5"
+      # Traefik authenticates the public route with bcrypt Basic Auth over TLS.
+      # The app is not published directly; it only joins the backend and edge
+      # bridge networks so Traefik can reach it.
+      ATLAS_AUTH_REQUIRED: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - backend
+      - edge
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2).read()"]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+      start_period: 5s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 256m
+    cpus: 0.50
+    pids_limit: 128
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: atlas_edge
+      traefik.http.routers.atlas-vps.rule: "Host(`atlas.srv1971066.hstgr.cloud`)"
+      traefik.http.routers.atlas-vps.entrypoints: websecure
+      traefik.http.routers.atlas-vps.tls: "true"
+      traefik.http.routers.atlas-vps.tls.certresolver: letsencrypt
+      traefik.http.routers.atlas-vps.service: atlas-vps
+      traefik.http.routers.atlas-vps.middlewares: atlas-vps-auth@docker
+      traefik.http.services.atlas-vps.loadbalancer.server.port: "8080"
+      traefik.http.middlewares.atlas-vps-auth.basicauth.users: "${ATLAS_BASIC_AUTH_HASH:?set ATLAS_BASIC_AUTH_HASH in deploy/vps/.env}"
+
+networks:
+  backend:
+    internal: true
+  edge: {}
+
+volumes:
+  pgdata: {}

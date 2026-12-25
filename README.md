@@ -1,10 +1,16 @@
 # Atlas Kubernetes Platform
 
-[![Continuous Integration](https://github.com/pmipheta/atlas-k8s-platform/actions/workflows/ci.yml/badge.svg?branch=feature%2Fsecurity-ci)](https://github.com/pmipheta/atlas-k8s-platform/actions/workflows/ci.yml)
+[![Continuous Integration](https://github.com/pmipheta/atlas-k8s-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pmipheta/atlas-k8s-platform/actions/workflows/ci.yml)
 
 Atlas is a small, cost-controlled cloud platform for tracking service incidents. It is a personal portfolio project built to demonstrate practical AWS, Kubernetes, platform security, GitOps and observability skills.
 
 It is not a commercial production service. The design choices, evidence and remaining limitations are documented explicitly.
+
+## Live VPS demo
+
+**Open the console:** <https://atlas.srv1971066.hstgr.cloud/ui>
+
+The demo runs persistently on a Linux VPS with Docker Compose, PostgreSQL persistence, a restricted runtime database role, and existing Traefik TLS + bcrypt Basic Auth. Credentials are managed privately by the repository owner. See the [architecture diagrams and deployment profiles](docs/architecture.md) and [VPS operations guide](deploy/vps/README.md). The AWS environment is not kept running; its verified failover evidence remains below.
 
 ## What Atlas does
 
