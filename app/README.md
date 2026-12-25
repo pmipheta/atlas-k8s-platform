@@ -4,7 +4,7 @@ Atlas Incident API is a small incident-management service written in Python with
 
 ## Status
 
-**Current source version: 0.7.1.** Adds a bounded PostgreSQL connection pool, optional HTTP Basic authentication, a dependency-free operator console at `/ui`, and fixes outage liveness by moving all synchronous database store calls off the FastAPI event loop into worker threads. Local regressions include blocked-ping responsiveness and thread-offload checks; live failover re-verification with a new image is pending fresh paid approval. See [live verification and defect](../docs/resilience-verification.md), [resilience](../docs/resilience.md) and [ingress/frontend](../docs/ingress.md).
+**Current source version: 0.8.0.** Includes bounded PostgreSQL pooling, event-loop offload for outage liveness, optional HTTP Basic authentication, and a redesigned authenticated operator console at `/ui` using `ui-ux-pro-max` (dense Operations App Shell, filterable incident queue, timeline detail panel, error-summary dialogs and responsive dark tokens). Local/CI tests pass; live failover of the liveness fix and published0.8.0 image remains pending fresh approval. See [UI design](../docs/ui-design.md), [live verification and defects](../docs/resilience-verification.md).
 
 The service is covered by Python unit,HTTP and PostgreSQL integration tests using unittest and FastAPI TestClient. Local Windows run: **63 tests discovered,47 passed and16 PostgreSQL tests skipped** because the sandbox blocked PostgreSQL startup. GitHub Actions runs the full suite against real postgres:17.7,including pooling,restricted-role and RDS-like non-superuser regression checks.
 

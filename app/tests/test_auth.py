@@ -59,7 +59,21 @@ class AuthenticatedConsoleTests(unittest.TestCase):
         self.assertEqual(script.status_code, 200)
         self.assertNotIn("innerHTML", script.text)
         self.assertIn("textContent", script.text)
-        self.assertEqual(self.client.get("/ui/style.css", headers={"Authorization": header()}).status_code, 200)
+        style = self.client.get("/ui/style.css", headers={"Authorization": header()})
+        self.assertEqual(style.status_code, 200)
+        self.assertIn("prefers-reduced-motion", style.text)
+        self.assertIn(":focus-visible", style.text)
+        self.assertIn("Fira Sans", style.text)
+        self.assertIn("Fira Code", style.text)
+        self.assertNotIn("https://", style.text)
+        self.assertIn('class="skip-link"', response.text)
+        self.assertIn("aria-live=\"polite\"", response.text)
+        self.assertIn("<dialog", response.text)
+        self.assertIn("<caption", response.text)
+        self.assertIn("aria-describedby", response.text)
+        self.assertNotIn("https://", response.text)
+        for behavior in ("showSummary", "aria-invalid", "addEventListener", "textContent"):
+            self.assertIn(behavior, script.text)
 
     def test_authenticated_api_lifecycle_works_and_remains_private(self):
         headers = {"Authorization": header()}

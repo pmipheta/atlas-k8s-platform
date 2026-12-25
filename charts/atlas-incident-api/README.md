@@ -4,7 +4,7 @@ This chart packages Atlas Incident API as a Kubernetes Deployment and ClusterIP 
 
 ## Status
 
-**Current chart source: 0.7.1 / appVersion 0.7.1.** Chart0.7.0 added bounded database pool settings, optional zone topology spread and PodDisruptionBudget, optional authenticated console credential ARN, and optional HTTPS ALB ingress restricted to operator CIDRs;0.7.1 ships app event-loop offload fix for outage liveness. Offline checks pass; live failover re-verification of the liveness fix is pending fresh paid approval. HTTPS/auth was verified live; see [ingress verification](../../docs/resilience-verification.md).
+**Current chart source: 0.8.0 / appVersion 0.8.0.** App0.8.0 ships event-loop offload for outage liveness and the redesigned authenticated operator console; chart0.7.0 added pool settings, zone spread, disruption budget, optional auth secret ARN and optional HTTPS ALB ingress. Offline/CI checks pass; live failover of0.8.0 is pending fresh approval. See [UI design](../../docs/ui-design.md) and [live verification](../../docs/resilience-verification.md).
 
 Historical chart 0.2.0 / appVersion 0.4.0: It adds a configurable memory/PostgreSQL backend and reads PostgreSQL ${DATABASE_URL} from an existing Kubernetes Secret. Helm strict lint, memory-mode rendering, PostgreSQL secretRef rendering and missing-secret rejection passed locally on 2026-12-22. Chart 0.2.0 / app 0.4.0 was subsequently deployed to EKS against TLS-required RDS PostgreSQL and verified for migration, Pod replacement durability, two replicas sharing writes and snapshot restore; the paid environment was destroyed.  See [AWS durability evidence](../../docs/durability-verification.md). See [durable PostgreSQL evidence](../../docs/durable-postgresql.md).
 
