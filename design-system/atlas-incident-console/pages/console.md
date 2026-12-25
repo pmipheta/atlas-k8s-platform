@@ -1,6 +1,8 @@
-# Atlas Incident Console — page override
+# Atlas Incident Console — page override (light only)
 
-Inherits `MASTER.md` for palette, density, and app-shell direction.
+**Latest user direction: no dark theme. This page is light-only and supersedes the dark palette/typography in `MASTER.md` for /ui.**
+
+Inherits MASTER's data-dense app-shell pattern and density. Palette comes from targeted light query: industrial slate `#334155/#0F172A`, near-white `#F8FAFC`, white cards, stock green `#047857` with white text, red `#DC2626`, amber `#92400E` on `#FEF3C7`, blue `#1D4ED8` on `#DBEAFE`. No dark-mode toggle or prefers-color-scheme dark branch.
 
 ## Targeted guidance applied
 

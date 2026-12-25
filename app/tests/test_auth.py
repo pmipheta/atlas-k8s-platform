@@ -66,6 +66,8 @@ class AuthenticatedConsoleTests(unittest.TestCase):
         self.assertIn("Fira Sans", style.text)
         self.assertIn("Fira Code", style.text)
         self.assertNotIn("https://", style.text)
+        self.assertIn('name="color-scheme" content="light"', response.text)
+        self.assertIn("--bg: #F8FAFC", style.text)
         self.assertIn('class="skip-link"', response.text)
         self.assertIn("aria-live=\"polite\"", response.text)
         self.assertIn("<dialog", response.text)

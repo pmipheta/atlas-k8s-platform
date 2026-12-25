@@ -1,6 +1,6 @@
 # Operator console redesign — ui-ux-pro-max
 
-Redesigned the authenticated /ui console using the installed `ui-ux-pro-max` skill. The design system is persisted in [design-system/atlas-incident-console/MASTER.md](../design-system/atlas-incident-console/MASTER.md) with a page override in [pages/console.md](../design-system/atlas-incident-console/pages/console.md).
+Redesigned the authenticated /ui console using the installed `ui-ux-pro-max` skill. **Final direction is light-only** after learner explicitly rejected dark theme; see the light override in the persisted page file. The design system is persisted in [design-system/atlas-incident-console/MASTER.md](../design-system/atlas-incident-console/MASTER.md) with a page override in [pages/console.md](../design-system/atlas-incident-console/pages/console.md).
 
 ## Queries and decisions
 
@@ -28,3 +28,6 @@ Redesigned the authenticated /ui console using the installed `ui-ux-pro-max` ski
 - Rendered isolated localhost memory-mode preview with sample incidents at1440×1000 and500×1000 headless Chrome. Desktop shows populated dense table,badges,KPIs,service registry and empty detail prompt; compact view reflows top rail,stacked controls and hides last-updated column without horizontal clipping. Screenshots: [desktop](evidence/ui/console-desktop-1440.png), [compact](evidence/ui/console-compact-500.png). Preview seed data is illustrative local-only and not live AWS evidence.
 - Initial preview using credentials embedded in URL was blocked by Chrome fetch credentials restriction; switched local preview harness to no-auth memory mode solely for screenshots. Authenticated HTTPS behavior remains covered by earlier live ingress record and auth tests.
 - Live v0.8.0 image not yet published/retested; requires fresh paid approval.
+## Light-only revision
+
+Follow-up targeted queries: `"light professional operations dashboard data dense" --domain style` returned active `data-dense-dashboard` with light mode supported; `"light operations dashboard professional green amber slate" --domain color` returned industrial slate + stock green palette (#334155/#475569/#059669 on #F8FAFC,#FFFFFF cards,#0F172A text); `"light mode contrast accessible text semantic colors" --domain ux` required dark text on light backgrounds, 4.5:1 normal contrast, aria labels. Implemented light-only CSS tokens, meta color-scheme=light, white panels, subtle slate shadows, dark green buttons with white text, semantic light badge backgrounds. Removed dark-mode dependency; authenticated test asserts light meta and light background token. New local screenshots replace dark captures.
