@@ -4,7 +4,7 @@ This chart packages Atlas Incident API as a Kubernetes Deployment and ClusterIP 
 
 ## Status
 
-**Current chart source: 0.4.0 / appVersion 0.5.0.** Chart 0.4.0 adds optional Prometheus Operator `ServiceMonitor` support and a restricted scrape-ingress NetworkPolicy rule for labeled Prometheus Pods in the monitoring namespace. These monitoring additions are validated offline on branch `feature/observability`; live monitoring verification is pending. Chart 0.3.0 was deployed and live-verified on AWS with Workload security controls; see [workload security verification](../../docs/security-verification.md).
+**Current chart source: 0.5.0 / appVersion 0.6.1.** Adds restricted database runtime mode (`store.runtimeSecretArn`), opt-in database migration ServiceAccount/Job and disables startup migrations on the serving Pod. Verified live on EKS/RDS; app0.6.1 fixes idempotent role rotation under RDS non-superuser limits. See [hardening verification](../../docs/hardening-verification.md). Chart0.4.0 observability support remains covered by the ServiceMonitor render fixture.
 
 Historical chart 0.2.0 / appVersion 0.4.0: It adds a configurable memory/PostgreSQL backend and reads PostgreSQL ${DATABASE_URL} from an existing Kubernetes Secret. Helm strict lint, memory-mode rendering, PostgreSQL secretRef rendering and missing-secret rejection passed locally on 2026-12-22. Chart 0.2.0 / app 0.4.0 was subsequently deployed to EKS against TLS-required RDS PostgreSQL and verified for migration, Pod replacement durability, two replicas sharing writes and snapshot restore; the paid environment was destroyed.  See [AWS durability evidence](../../docs/durability-verification.md). See [durable PostgreSQL evidence](../../docs/durable-postgresql.md).
 

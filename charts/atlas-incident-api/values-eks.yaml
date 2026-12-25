@@ -1,26 +1,29 @@
-# EKS deployment values for a timed session. No passwords or credentials.
-# RDS host and secret ARN are session-specific and must be refreshed after recreation.
+# EKS deployment values for a timed security-hardening session. No passwords.
+# Runtime and admin ARNs below are non-secret session-specific identifiers.
 image:
   repository: 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api
-  tag: v0.5.0-arm64
+  tag: v0.6.1-arm64
   pullPolicy: IfNotPresent
 replicaCount: 1
 store:
   backend: postgres
-  databaseSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:rds!db-adf9b31a-9d9a-4531-b5da-b8603a435959-jIPNva
+  runtimeSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:atlas-learning-postgres-runtime-9c6Weh
   databaseHost: atlas-learning-postgres.ch4uqymacveh.ap-southeast-2.rds.amazonaws.com
   databaseName: atlas
   databasePort: 5432
   databaseSslMode: require
   awsRegion: ap-southeast-2
+databaseMigrations:
+  enabled: true
+  adminSecretArn: arn:aws:secretsmanager:ap-southeast-2:182355603973:secret:rds!db-94a587f2-df46-49e2-a8dc-ebd1a3d37660-wGIlvD
 networkPolicies:
   enabled: true
   allowAwsApiEgress: true
   allowPodIdentityAgentEgress: true
   allowDatabaseEgress: true
-  allowMetricsScrapeIngress: true
+  allowMetricsScrapeIngress: false
 serviceMonitor:
-  enabled: true
+  enabled: false
 resources:
   requests:
     cpu: 50m

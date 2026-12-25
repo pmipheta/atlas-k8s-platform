@@ -76,3 +76,36 @@ def database_url_from_aws_secret(
     password_part = quote(password, safe="")
     db = quote(database, safe="")
     return f"postgresql://{user}:{password_part}@{host}:{port}/{db}?sslmode={sslmode}&connect_timeout={connect_timeout}"
+
+def credentials_from_aws_secret(
+    secret_arn: str,
+    *,
+    region: str = DEFAULT_AWS_REGION,
+    client: Any | None = None,
+) -> tuple[str, str]:
+    """Return a validated username/password pair from a JSON AWS secret.
+
+    Used by the migration job for the separately stored restricted runtime
+    credential. No secret value is included in raised errors.
+    """
+    if not isinstance(secret_arn, str) or not _SECRET_ARN.fullmatch(secret_arn):
+        raise SecretResolutionError("invalid database secret ARN")
+    if not isinstance(region, str) or not re.fullmatch(r"[a-z]{2}(?:-[a-z]+)+-[0-9]+", region):
+        raise SecretResolutionError("invalid AWS region")
+    try:
+        if client is None:
+            import boto3
+
+            client = boto3.client("secretsmanager", region_name=region)
+        response = client.get_secret_value(SecretId=secret_arn)
+        raw = response.get("SecretString")
+        if not isinstance(raw, str):
+            raise ValueError("secret has no SecretString")
+        payload = json.loads(raw)
+        username = payload.get("username")
+        password = payload.get("password")
+        if not isinstance(username, str) or not username or not isinstance(password, str) or not password:
+            raise ValueError("secret payload is missing username or password")
+        return username, password
+    except Exception:
+        raise SecretResolutionError("could not resolve database credentials from AWS Secrets Manager") from None

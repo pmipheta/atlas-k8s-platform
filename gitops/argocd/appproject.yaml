@@ -26,3 +26,5 @@ spec:
       kind: NetworkPolicy
     - group: monitoring.coreos.com
       kind: ServiceMonitor
+    - group: batch
+      kind: Job

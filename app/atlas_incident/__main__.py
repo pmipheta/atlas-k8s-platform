@@ -23,6 +23,7 @@ class Config:
     database_url: str = field(default="", repr=False)
     db_connect_timeout: int = 5
     database_secret_arn: str = field(default="", repr=False)
+    database_migrate_on_startup: bool = True
     database_host: str = ""
     database_port: int = 5432
     database_name: str = "atlas"
@@ -51,6 +52,10 @@ def load_config() -> Config:
         raise ValueError("ATLAS_STORE_BACKEND must be memory or postgres")
     database_url = os.getenv("DATABASE_URL", "").strip()
     database_secret_arn = os.getenv("DATABASE_SECRET_ARN", "").strip()
+    raw_migrate = os.getenv("DATABASE_MIGRATE_ON_STARTUP", "true").strip().lower()
+    if raw_migrate not in ("true", "false"):
+        raise ValueError("DATABASE_MIGRATE_ON_STARTUP must be true or false")
+    database_migrate_on_startup = raw_migrate == "true"
     database_host = os.getenv("DB_HOST", "").strip()
     database_name = os.getenv("DB_NAME", "atlas").strip() or "atlas"
     database_sslmode = os.getenv("DB_SSLMODE", "require").strip().lower() or "require"
@@ -84,6 +89,7 @@ def load_config() -> Config:
         database_url=database_url,
         db_connect_timeout=db_timeout,
         database_secret_arn=database_secret_arn,
+        database_migrate_on_startup=database_migrate_on_startup,
         database_host=database_host,
         database_port=db_port,
         database_name=database_name,
@@ -112,7 +118,8 @@ def build_store(config: Config) -> IncidentStore:
             region=config.aws_region,
         )
     store = PostgresStore(dsn, connect_timeout=config.db_connect_timeout)
-    store.migrate()
+    if config.database_migrate_on_startup:
+        store.migrate()
     return store
 
 

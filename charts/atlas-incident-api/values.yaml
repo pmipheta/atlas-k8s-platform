@@ -7,8 +7,8 @@ image:
   # Local development uses the locally built image name. Replace repository
   # with the ECR repository URI when publishing to AWS later.
   repository: atlas-api
-  # When empty, the chart uses .Chart.AppVersion (currently 0.5.0). Local
-  # images use explicit tags such as v0.5.0-local or v0.5.0-local-arm64.
+  # When empty, the chart uses .Chart.AppVersion (currently 0.6.1). Local
+  # images use explicit tags such as v0.6.1-local or v0.6.1-local-arm64.
   tag: ""
   pullPolicy: IfNotPresent
 
@@ -36,6 +36,10 @@ store:
   # Mutually exclusive with existingSecret. The app uses the workload AWS SDK
   # credential chain (EKS Pod Identity agent) and never stores the password.
   databaseSecretArn: ""
+  # Restricted runtime credential provisioned by the migration Job. Mutually
+  # exclusive with existingSecret and databaseSecretArn. When set, the serving
+  # Pods never run migrations; only the hook Job uses the RDS admin secret.
+  runtimeSecretArn: ""
   databaseHost: ""
   databaseName: atlas
   databasePort: 5432
@@ -75,6 +79,25 @@ networkPolicies:
   monitoringNamespace: monitoring
   metricsScrapePodLabels:
     app.kubernetes.io/name: prometheus
+
+# Opt-in pre-install/pre-upgrade migration hook. It uses a dedicated migration
+# ServiceAccount whose EKS Pod Identity role can read the RDS admin secret and
+# the restricted runtime credential. Requires store.runtimeSecretArn.
+databaseMigrations:
+  enabled: false
+  adminSecretArn: ""
+  runtimeRole: atlas_runtime
+  serviceAccountName: atlas-db-migrator
+  backoffLimit: 4
+  activeDeadlineSeconds: 300
+  ttlSecondsAfterFinished: 300
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 512Mi
 
 # Prometheus Operator ServiceMonitor. Requires monitoring.coreos.com CRDs.
 serviceMonitor:

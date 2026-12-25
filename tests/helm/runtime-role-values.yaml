@@ -1,0 +1,24 @@
+# Offline chart validation fixture. Dummy ARNs are not deployed credentials.
+image:
+  repository: 182355603973.dkr.ecr.ap-southeast-2.amazonaws.com/atlas-api
+  tag: v0.6.1-arm64
+  pullPolicy: IfNotPresent
+replicaCount: 1
+store:
+  backend: postgres
+  runtimeSecretArn: arn:aws:secretsmanager:ap-southeast-2:123456789012:secret:atlas-learning-postgres-runtime-Test01
+  databaseHost: atlas-test.private.example
+  databaseName: atlas
+  databasePort: 5432
+  databaseSslMode: require
+  awsRegion: ap-southeast-2
+databaseMigrations:
+  enabled: true
+  adminSecretArn: arn:aws:secretsmanager:ap-southeast-2:123456789012:secret:rds!db-test-AbCdEf
+networkPolicies:
+  enabled: true
+  allowAwsApiEgress: true
+  allowPodIdentityAgentEgress: true
+  allowDatabaseEgress: true
+serviceMonitor:
+  enabled: true

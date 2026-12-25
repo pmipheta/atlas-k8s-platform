@@ -4,9 +4,9 @@ Atlas Incident API is a small incident-management service written in Python with
 
 ## Status
 
-**Current source version: 0.5.0.** Adds optional AWS Secrets Manager credential resolution for EKS Pod Identity, tested locally with an injected client and verified live on AWS. PostgreSQL durability, TLS, Pod Identity secret retrieval and GitOps delivery evidence are linked from the project README.
+**Current source version: 0.6.1.** Adds separate least-privilege runtime database role and privileged migration CLI, with a fix for idempotent provisioning under RDS non-superuser privileges. API serving Pods run with `DATABASE_MIGRATE_ON_STARTUP=false` and a restricted runtime credential; migrations and grant resets happen in the separate migration process. Verified live on RDS in [hardening verification](../docs/hardening-verification.md).
 
-The service is covered by Python unit, HTTP and live PostgreSQL integration tests using standard-library unittest and FastAPI TestClient: **28 passed** in the latest local run. Compilation and real Linux amd64 and ARM64 Docker builds of the earlier 0.3.0 code also passed; running containers were verified as non-root UID 10001 and smoke-tested under emulation for ARM64. The 0.3.0 ARM64 image was published to private ECR and verified on EKS. That local-container performance evidence is functional, not native Graviton speed evidence.
+The service is covered by Python unit, HTTP and PostgreSQL integration tests using standard-library unittest and FastAPI TestClient. Local Windows run: **50 tests discovered, 35 passed and 15 PostgreSQL integration tests skipped** because the sandbox blocked starting PostgreSQL. GitHub Actions runs the complete suite against real postgres:17.7, including non-superuser idempotency regression tests. Earlier 0.3.0 container evidence remains historical.
 
 **Storage modes:** default ${ATLAS_STORE_BACKEND=memory} keeps data in process memory; restarting loses records and replicas do not share it. Set ${ATLAS_STORE_BACKEND=postgres} with an explicit ${DATABASE_URL} to use shared durable PostgreSQL. PostgreSQL mode requires a reachable database before startup completes. Keep one replica until multi-replica operation has been load-tested.
 
@@ -156,7 +156,12 @@ On SIGINT or SIGTERM, Uvicorn's graceful shutdown waits up to SHUTDOWN_TIMEOUT. 
 | DATABASE_URL | empty | Required when backend is postgres; libpq DSN. Supply through a secret, never commit it; hidden from config repr and application logs |
 | DB_CONNECT_TIMEOUT | 5 | Integer seconds from 1 to 30 for database connection attempts |
 | DATABASE_SECRET_ARN | empty | Optional Pod Identity setting: approved AWS Secrets Manager ARN containing JSON `username` and `password`. If set, DATABASE_URL must be absent; the SDK resolves credentials at startup through the workload IAM role (EKS Pod Identity). URL-encoded TLS DSN stays in memory and is not logged. |
+| DATABASE_MIGRATE_ON_STARTUP | true | true or false. Set false on restricted runtime Pods so the serving process never attempts schema migrations. Helm runtime mode sets false automatically. |
 | DB_HOST | empty | Private RDS hostname required when DATABASE_SECRET_ARN is set |
+| DATABASE_ADMIN_URL | empty | Migration CLI only: explicit admin DSN for local/controlled use. Mutually exclusive with DATABASE_ADMIN_SECRET_ARN; never pass it to the serving deployment. |
+| DATABASE_ADMIN_SECRET_ARN | empty | Migration CLI only: Secrets Manager ARN holding the RDS admin credential; requires DB_HOST and the other DB settings. |
+| DATABASE_RUNTIME_SECRET_ARN | empty | Migration CLI only: Secrets Manager ARN holding JSON username/password for the restricted runtime role. Username must match DATABASE_RUNTIME_ROLE. |
+| DATABASE_RUNTIME_ROLE | atlas_runtime | Migration CLI runtime role name. It is provisioned with explicit table and sequence grants only. |
 | DB_PORT | 5432 | PostgreSQL port |
 | DB_NAME | atlas | PostgreSQL database |
 | DB_SSLMODE | require | require, verify-ca, or verify-full; disabling TLS is rejected for this credential path |
@@ -208,3 +213,21 @@ docker buildx build --platform linux/arm64 --build-arg VERSION=v0.3.0-local -t a
 The image uses python:3.13-slim in a multi-stage build, installs pinned dependencies into an isolated prefix, copies only the application package into the runtime, and runs as unprivileged UID 10001. The local amd64 build command was verified on 2026-12-17: Docker Desktop completed 18/18 build steps and created atlas-api:v0.3.0-local. Docker inspect while the temporary smoke container was running reported user=10001, image=atlas-api:v0.3.0-local, status=running. The smoke container was then stopped and removed with --rm.
 
 The ARM64 Buildx command was also verified: Docker built 18/18 steps for a separate image atlas-api:v0.3.0-local-arm64, inspected as arch=arm64, os=linux, user=10001. Its temporary container ran under emulation on the amd64 host and passed the complete HTTP lifecycle smoke test. It was stopped and removed, and the published port was confirmed closed. Both images remain local to this Docker engine; neither is in ECR or another registry yet.
+
+## Database migration and runtime role
+
+The serving API and schema authority can use different credentials:
+
+```powershell
+# One-shot privileged migration / role operation (admin credential process)
+python -m atlas_incident.db_migrate
+
+# Serving API process (restricted credential only)
+$env:ATLAS_STORE_BACKEND='postgres'
+$env:DATABASE_SECRET_ARN='<runtime-secret-arn>'
+$env:DATABASE_MIGRATE_ON_STARTUP='false'
+# DB_HOST, DB_PORT, DB_NAME, DB_SSLMODE and AWS_REGION as usual
+python -m atlas_incident
+```
+
+The migration process uses admin credentials to apply migrations, then creates or rotates `atlas_runtime` and resets its explicit least-privilege grants. The runtime role can read/write only the data operations the API needs; schema changes, role administration, TRUNCATE/DELETE and migration-ledger access are denied. See [security hardening notes](../docs/hardening-ci.md).

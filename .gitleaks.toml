@@ -1,0 +1,11 @@
+title = "Atlas secret scanning policy"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Disposable test-only credentials and fixtures"
+paths = [
+  '''^app/tests/.*''',
+  '''^\.github/workflows/ci\.yml$''',
+]

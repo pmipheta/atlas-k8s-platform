@@ -84,11 +84,52 @@
         },
         "databaseSslMode": {
           "type": "string",
-          "enum": ["require", "verify-ca", "verify-full"]
+          "enum": [
+            "require",
+            "verify-ca",
+            "verify-full"
+          ]
         },
         "awsRegion": {
           "type": "string",
           "minLength": 1
+        },
+        "runtimeSecretArn": {
+          "type": "string"
+        }
+      }
+    },
+    "databaseMigrations": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "adminSecretArn": {
+          "type": "string"
+        },
+        "runtimeRole": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$"
+        },
+        "serviceAccountName": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
+        },
+        "backoffLimit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "activeDeadlineSeconds": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 1800
+        },
+        "ttlSecondsAfterFinished": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400
         }
       }
     }
@@ -114,21 +155,124 @@
           "store": {
             "anyOf": [
               {
-                "required": ["existingSecret", "databaseSecretArn"],
+                "required": [
+                  "existingSecret",
+                  "databaseSecretArn"
+                ],
                 "properties": {
-                  "existingSecret": {"type": "string", "minLength": 1},
-                  "databaseSecretArn": {"type": "string", "maxLength": 0}
+                  "existingSecret": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "databaseSecretArn": {
+                    "type": "string",
+                    "maxLength": 0
+                  },
+                  "runtimeSecretArn": {
+                    "type": "string",
+                    "maxLength": 0
+                  }
                 }
               },
               {
-                "required": ["databaseSecretArn", "existingSecret"],
+                "required": [
+                  "databaseSecretArn",
+                  "existingSecret"
+                ],
                 "properties": {
-                  "existingSecret": {"type": "string", "maxLength": 0},
-                  "databaseSecretArn": {"type": "string", "minLength": 1},
-                  "databaseHost": {"type": "string", "minLength": 1}
+                  "existingSecret": {
+                    "type": "string",
+                    "maxLength": 0
+                  },
+                  "databaseSecretArn": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "databaseHost": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "runtimeSecretArn": {
+                    "type": "string",
+                    "maxLength": 0
+                  }
+                }
+              },
+              {
+                "required": [
+                  "runtimeSecretArn",
+                  "existingSecret",
+                  "databaseSecretArn",
+                  "databaseHost"
+                ],
+                "properties": {
+                  "runtimeSecretArn": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "existingSecret": {
+                    "type": "string",
+                    "maxLength": 0
+                  },
+                  "databaseSecretArn": {
+                    "type": "string",
+                    "maxLength": 0
+                  },
+                  "databaseHost": {
+                    "type": "string",
+                    "minLength": 1
+                  }
                 }
               }
             ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "databaseMigrations"
+        ],
+        "properties": {
+          "databaseMigrations": {
+            "required": [
+              "enabled"
+            ],
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "store"
+        ],
+        "properties": {
+          "store": {
+            "required": [
+              "runtimeSecretArn"
+            ],
+            "properties": {
+              "runtimeSecretArn": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "databaseMigrations": {
+            "required": [
+              "adminSecretArn"
+            ],
+            "properties": {
+              "adminSecretArn": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
           }
         }
       }
