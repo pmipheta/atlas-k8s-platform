@@ -41,7 +41,7 @@ services:
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=8m
-    entrypoint: ["python", "/deploy/bootstrap_runtime.py"]
+    entrypoint: ["python", "/app/bootstrap_runtime.py"]
     environment:
       DATABASE_ADMIN_URL: "postgresql://atlas_admin:${POSTGRES_ADMIN_PASSWORD}@postgres:5432/atlas?sslmode=prefer&connect_timeout=5"
       DATABASE_RUNTIME_PASSWORD: ${ATLAS_RUNTIME_DB_PASSWORD:?set ATLAS_RUNTIME_DB_PASSWORD in deploy/vps/.env}
@@ -51,7 +51,7 @@ services:
       postgres:
         condition: service_healthy
     volumes:
-      - ./bootstrap_runtime.py:/deploy/bootstrap_runtime.py:ro
+      - ./bootstrap_runtime.py:/app/bootstrap_runtime.py:ro
     networks:
       - backend
     security_opt:
