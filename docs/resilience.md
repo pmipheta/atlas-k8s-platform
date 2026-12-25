@@ -1,6 +1,6 @@
 # Resilience implementation and verification plan
 
-Status: **implemented locally/CI; live resilience verification on2026-12-25 was partial and found an unresolved liveness defect.** HTTPS/auth passed, Pod replacement recovered,and RDS Multi-AZ failover completed with observed outage; however both app containers were restarted by Kubernetes liveness during the database outage because synchronous DB work blocked the event loop. Valid load-under-chaos was not achieved. All paid resources were destroyed and independently verified clean. See [live resilience/ingress verification](resilience-verification.md).
+Status: **live verification on2026-12-25 was partial and exposed an unresolved-then defect.** HTTPS/auth passed,Pod replacement recovered,RDS Multi-AZ failover completed with observed outage; both app containers restarted after liveness timed out because synchronous DB work blocked the event loop. **Local fix implemented on0.7.1** moving all store calls to worker threads with regressions; live failover retest with new image still requires fresh approval. All paid resources are cleaned up and independently verified. See [live record](resilience-verification.md).
 
 ## Implemented controls
 

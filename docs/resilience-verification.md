@@ -66,6 +66,14 @@ No paid compute,database,load balancer,network endpoint or generated credential 
 - At planning rateUS$0.40/hour,1.2425hours ≈**US$0.50** before small data/tax/rounding charges. Actual billed usage is not itemized here and final Billing balance has not been supplied. Last reported balance before this session wasUS$137.54. Do not assume remaining credits.
 - ECR v0.7.0-arm64 remains as published artifact alongside prior images. No AWS endpoint/secret remains.
 
+## Follow-up implemented locally after live run
+
+- App version0.7.1 / chart0.7.1 moves every synchronous database store call in FastAPI request handlers to Starlette run_in_threadpool: readiness ping,service/incident reads and writes,service verification before opening incident,list/get and timeline append. The async event loop stays free to answer /healthz while worker threads wait for the bounded pool.
+- Added app/tests/test_event_loop.py. BlockingPingStore holds ping in a worker thread; /healthz must answer200 within0.25s while /readyz is still pending; releasing ping then returns ready200. TrackingStore asserts all eight store operations execute off the main/event-loop thread during real HTTP lifecycle calls. These tests fail conceptually/behaviorally against the old synchronous handlers and pass with fix.
+- Local suite:63 discovered,47 passed,16 PostgreSQL tests skipped on Windows sandbox. No new image has been published and no paid failover retest has run yet. Need build/push0.7.1-arm64 and fresh bounded approval including valid authenticated load through full failover and post-failover API persistence check.
+- Loadtest Job now references0.7.1-arm64 (script is mounted from ConfigMap; app image still pins matching runtime).
+- Previous session timed out during cleanup verification requiring browser login refresh; all cleanup was independently completed at04:39:26 as above. No paid resources remain.
+
 ## Required follow-up before calling resilience complete
 
 Fix blocking database work on the HTTP event loop as described above, add a delayed-ping outage regression proving liveness stays responsive, rebuild/publish a new immutable image, and obtain fresh paid approval for a new bounded failover/pool test plus valid authenticated-load Job. No such follow-up has been run. HTTPS frontend work is live-verified; resilience is partially verified with an unresolved restart-under-failover defect.

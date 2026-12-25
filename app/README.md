@@ -4,9 +4,9 @@ Atlas Incident API is a small incident-management service written in Python with
 
 ## Status
 
-**Current source version: 0.7.0.** Adds a bounded PostgreSQL connection pool, optional HTTP Basic authentication, and a dependency-free operator console at `/ui`. Auth credentials load at startup from Secrets Manager through Pod Identity; the password is never rendered into logs or committed. Pool/auth/UI validated locally and in CI; live resilience and HTTPS ingress verification remains separate and approval-gated. See [resilience](../docs/resilience.md) and [ingress/frontend](../docs/ingress.md).
+**Current source version: 0.7.1.** Adds a bounded PostgreSQL connection pool, optional HTTP Basic authentication, a dependency-free operator console at `/ui`, and fixes outage liveness by moving all synchronous database store calls off the FastAPI event loop into worker threads. Local regressions include blocked-ping responsiveness and thread-offload checks; live failover re-verification with a new image is pending fresh paid approval. See [live verification and defect](../docs/resilience-verification.md), [resilience](../docs/resilience.md) and [ingress/frontend](../docs/ingress.md).
 
-The service is covered by Python unit,HTTP and PostgreSQL integration tests using unittest and FastAPI TestClient. Local Windows run: **61 tests discovered,45 passed and16 PostgreSQL tests skipped** because the sandbox blocked PostgreSQL startup. GitHub Actions runs the full suite against real postgres:17.7,including pooling,restricted-role and RDS-like non-superuser regression checks.
+The service is covered by Python unit,HTTP and PostgreSQL integration tests using unittest and FastAPI TestClient. Local Windows run: **63 tests discovered,47 passed and16 PostgreSQL tests skipped** because the sandbox blocked PostgreSQL startup. GitHub Actions runs the full suite against real postgres:17.7,including pooling,restricted-role and RDS-like non-superuser regression checks.
 
 **Storage modes:** default ${ATLAS_STORE_BACKEND=memory} keeps data in process memory; restarting loses records and replicas do not share it. Set ${ATLAS_STORE_BACKEND=postgres} with an explicit ${DATABASE_URL} to use shared durable PostgreSQL. PostgreSQL mode requires a reachable database before startup completes. Keep one replica until multi-replica operation has been load-tested.
 

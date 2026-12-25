@@ -19,6 +19,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, ValidationError
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .auth import AuthSettings, verify_basic_authorization
@@ -338,7 +339,7 @@ def create_app(
         if draining.is_set():
             return JSONResponse({"status": "draining"}, status_code=503)
         try:
-            store.ping()
+            await run_in_threadpool(store.ping)
         except Exception as exc:
             logger.warning("readiness_dependency_failed", extra={"fields": {"error": str(exc)}})
             return JSONResponse({"status": "not_ready"}, status_code=503)
@@ -356,7 +357,7 @@ def create_app(
         description = _optional_text(body.description, "description", 280)
         record = Service(id=sid, name=name, description=description, created_at=now())
         try:
-            store.create_service(record)
+            await run_in_threadpool(store.create_service, record)
         except AlreadyExistsError as exc:
             raise ApiError(409, "service already exists") from exc
         except Exception as exc:
@@ -367,7 +368,8 @@ def create_app(
     @app.get("/api/v1/services")
     async def list_services() -> dict[str, Any]:
         try:
-            services = [_service_json(item) for item in store.list_services()]
+            records = await run_in_threadpool(store.list_services)
+            services = [_service_json(item) for item in records]
         except Exception as exc:
             logger.exception("services_list_failed", extra={"fields": {"error": str(exc)}})
             raise ApiError(500, "could not list services") from exc
@@ -376,7 +378,8 @@ def create_app(
     @app.get("/api/v1/services/{service_id}")
     async def get_service(service_id: str) -> dict[str, Any]:
         try:
-            return _service_json(store.get_service(service_id))
+            record = await run_in_threadpool(store.get_service, service_id)
+            return _service_json(record)
         except NotFoundError as exc:
             raise ApiError(404, "service not found") from exc
         except Exception as exc:
@@ -394,7 +397,7 @@ def create_app(
             raise ApiError(422, str(exc)) from exc
         message = _message_text(body.message) if (body.message or "").strip() else DEFAULT_INITIAL_MESSAGE
         try:
-            store.get_service(sid)
+            await run_in_threadpool(store.get_service, sid)
         except NotFoundError as exc:
             raise ApiError(422, "service_id does not reference a registered service") from exc
         except Exception as exc:
@@ -424,7 +427,7 @@ def create_app(
                 updates=[IncidentUpdate(status=Status.INVESTIGATING, message=message, created_at=opened_at)],
             )
             try:
-                store.create_incident(candidate)
+                await run_in_threadpool(store.create_incident, candidate)
                 record = candidate
                 break
             except AlreadyExistsError:
@@ -458,7 +461,7 @@ def create_app(
             except ApiError as exc:
                 raise ApiError(422, "service_id filter must be 2-32 characters, start with a lowercase letter, and contain only lowercase letters, digits, or hyphens") from exc
         try:
-            records = store.list_incidents()
+            records = await run_in_threadpool(store.list_incidents)
         except Exception as exc:
             logger.exception("incidents_list_failed", extra={"fields": {"error": str(exc)}})
             raise ApiError(500, "could not list incidents") from exc
@@ -477,7 +480,8 @@ def create_app(
     @app.get("/api/v1/incidents/{incident_id}")
     async def get_incident(incident_id: str) -> dict[str, Any]:
         try:
-            return _incident_json(store.get_incident(incident_id))
+            record = await run_in_threadpool(store.get_incident, incident_id)
+            return _incident_json(record)
         except NotFoundError as exc:
             raise ApiError(404, "incident not found") from exc
         except Exception as exc:
@@ -494,7 +498,7 @@ def create_app(
         message = _message_text(body.message)
         update = IncidentUpdate(status=status, message=message, created_at=now())
         try:
-            updated = store.add_incident_update(incident_id, update)
+            updated = await run_in_threadpool(store.add_incident_update, incident_id, update)
         except NotFoundError as exc:
             raise ApiError(404, "incident not found") from exc
         except IncidentResolvedError as exc:
