@@ -74,6 +74,10 @@ No paid compute,database,load balancer,network endpoint or generated credential 
 - Loadtest Job now references0.7.1-arm64 (script is mounted from ConfigMap; app image still pins matching runtime).
 - Previous session timed out during cleanup verification requiring browser login refresh; all cleanup was independently completed at04:39:26 as above. No paid resources remain.
 
+## Subsequent liveness retest attempt
+
+See [liveness retest attempt 2026-12-25](liveness-retest.md): v0.7.1 was built/pushed and Terraform reached partial provisioning, but RDS Multi-AZ conversion consumed most of the 30-minute approval and the attempt was aborted before app deployment/failover. All 35 created resources were removed and inventory verified clean at 17:16:07. Live failover of 0.7.1 remains unverified.
+
 ## Required follow-up before calling resilience complete
 
 Fix blocking database work on the HTTP event loop as described above, add a delayed-ping outage regression proving liveness stays responsive, rebuild/publish a new immutable image, and obtain fresh paid approval for a new bounded failover/pool test plus valid authenticated-load Job. No such follow-up has been run. HTTPS frontend work is live-verified; resilience is partially verified with an unresolved restart-under-failover defect.

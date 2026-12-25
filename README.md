@@ -183,6 +183,7 @@ Changes are developed on feature branches and proposed through pull requests. Th
 - [Resilience implementation and verification plan](docs/resilience.md)
 - [Authenticated HTTPS ingress and operator console](docs/ingress.md)
 - [Resilience and ingress live verification — partial, defective restart](docs/resilience-verification.md)
+- [Liveness retest attempt — aborted before validation, cleanup verified](docs/liveness-retest.md)
 - [Terraform infrastructure](infra/terraform/README.md)
 - [Application guide](app/README.md)
 - [Helm chart guide](charts/atlas-incident-api/README.md)
