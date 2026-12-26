@@ -1,6 +1,6 @@
 # Security hardening and CI
 
-Status: **implemented locally and in CI on branch feature/security-ci (stacked on feature/observability); live RDS verification and a new v0.6.0 application image are pending.** Database role primitives, migration CLI, Helm/Terraform wiring, tests and CI are implemented. The committed EKS values still document the prior master-credential session and must be refreshed to the new runtime-secret mode for a future approved session. No claim of live database least privilege is made yet.
+Status: **implemented, verified live on AWS on 2026-12-25, and cleaned up.** See [hardening live verification](hardening-verification.md). This page preserves the design, CI history and pre-verification notes.
 
 ## Implemented in this slice
 
@@ -46,7 +46,7 @@ Local Windows verification:48 tests discovered;35 passed and13 PostgreSQL tests 
 2. Kyverno admission policy matrix using official CLI1.20.0
 3. Helm4.3.3 strict lint/template plus Kustomize5.6.0 render
 4. Terraform1.17.3 fmt, init -backend=false, validate without cloud credentials
-5. Gitleaks8.28.0 history/tree scan with narrowly allowlisted disposable test fixtures
+5. Gitleaks8.28.0 working-tree scan with narrowly allowlisted disposable test fixtures
 
 Pinned release URLs returned HTTP200. Local Gitleaks scanned42 commits and found no leaks. Dependabot weekly update configuration covers pip, GitHub Actions, Terraform and Docker.
 
@@ -78,11 +78,8 @@ Pinned release URLs returned HTTP200. Local Gitleaks scanned42 commits and found
 - Offline: strict Helm lint passed for default, legacy EKS and runtime modes. Runtime render parsed: Deployment has runtime ARN and migrations false, no admin ARN; hook Job has admin+runtime ARNs and migration role; legacy Deployment still uses old mode and no hook.
 - Migration Pod template extracted from rendered Job passed all four Kyverno policies (4 pass,0 fail). It carries the app labels, so the chart default-deny NetworkPolicy selects it and permits only the same required egress; migration Pod has no ingress requirement.
 
-## Remaining work before hardening is complete
+## Follow-up after live verification
 
-1. Completed above: Terraform secret, runtime-only runtime IAM policy, separate migration role and Pod Identity association.
-2. Completed above: opt-in Helm migration hook, dedicated ServiceAccount, runtime-only Deployment environment, schema/NOTES and offline credential-separation checks.
-3. Completed offline: rendered modes and negative validation passed; live migration Job idempotency on RDS still belongs to the approved timed test.
-4. Obtain fresh explicit timed AWS approval, build/publish new image containing migration module, apply, verify migrations/admin occur separately, runtime Pod Identity cannot read master secret, runtime SQL denials hold on RDS, then cleanup/inventory/Billing.
-5. Add dependency/image vulnerability scanning and configure required GitHub checks/branch protection if desired.
-6. Update README/docs and mark PR #2 ready only after review and evidence. Keep main untouched until PRs are approved and merged.
+The live run completed the earlier checklist: separate migration identity, runtime-only database role, live RDS privilege denials, runtime denial of the master secret, and independent cleanup on 2026-12-25. See [hardening live verification](hardening-verification.md).
+
+Optional next steps remain: add dependency/image vulnerability scanning and configure required GitHub checks/branch protection if desired.

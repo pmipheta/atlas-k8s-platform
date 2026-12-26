@@ -170,5 +170,5 @@ jobs:
           mkdir -p /tmp/gitleaks
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp/gitleaks gitleaks
           /tmp/gitleaks/gitleaks version
-      - name: Scan repository history and working tree
+      - name: Scan repository working tree
         run: /tmp/gitleaks/gitleaks dir . --redact --verbose --exit-code 1

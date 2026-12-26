@@ -14,8 +14,8 @@ The earlier chart 0.1.0 / application 0.3.0 was verified on Docker Desktop Kuber
 
 - A Deployment with one replica by default, a zero-unavailable RollingUpdate strategy, and revision history limited to three entries
 - A ClusterIP Service exposing port 80 and forwarding to the named container port http (8080 by default)
-- No ServiceAccount, Role, ClusterRole, Secret, PersistentVolumeClaim, or external LoadBalancer is created by this chart. In PostgreSQL mode the Deployment references a database Secret that must already exist and is managed separately. The pod uses Kubernetes' default service account but sets automountServiceAccountToken to false because the API does not call the Kubernetes API.
-- Backend and optional secret settings: ${store.backend} (memory or postgres), ${store.existingSecret}, and ${store.databaseUrlKey} (DATABASE_URL). Secrets are not rendered or stored in values.
+- The chart creates a dedicated ServiceAccount by default (serviceAccount.create=true, automountServiceAccountToken=false). It does not create a Role, ClusterRole, Secret, PersistentVolumeClaim or external LoadBalancer; PostgreSQL credentials come from an existing Secret, Secrets Manager via Pod Identity, or the dedicated runtime secret and migration Job.
+- Backend and credential settings: ${store.backend} (memory or postgres), ${store.existingSecret} / ${store.databaseUrlKey} (legacy DATABASE_URL secret), ${store.databaseSecretArn} (Pod Identity credential) or ${store.runtimeSecretArn} with the migration hook. Optional auth uses ${auth.secretArn}. Secrets are not rendered or stored in values.
 
 ## Container and security design
 
@@ -27,12 +27,12 @@ The chart matches the application image's security model:
 - A 16Mi emptyDir is mounted at /tmp for temporary runtime files while the rest of the filesystem remains read-only
 - No shell, exec, or command override is injected; the image's python -m atlas_incident entrypoint is preserved
 - PORT is set to the configured containerPort, ATLAS_VERSION from appVersion, ATLAS_STORE_BACKEND from store.backend, and DB_CONNECT_TIMEOUT to 5 seconds. Only PostgreSQL mode adds DATABASE_URL via secretKeyRef to store.existingSecret.
-- CPU request 50m, memory request 64Mi, CPU limit 250m, memory limit 128Mi by default
+- CPU request 50m, memory request 128Mi, CPU limit 250m, memory limit 256Mi by default
 - Liveness GET /healthz, readiness GET /readyz, and startup GET /healthz probes target the named http port
 - terminationGracePeriodSeconds is 20 by default. The Python Uvicorn server handles termination with its configured graceful timeout.
 - Resource labels follow app.kubernetes.io conventions plus Helm chart metadata. Prometheus-style scrape annotations are included for the default metrics port 8080; they do not install Prometheus.
 
-Default memory mode is process-local: restart loses data and replicas are inconsistent. PostgreSQL mode is shared and tested with independent store instances and concurrent terminal updates on a local database, but multi-replica Kubernetes operation and load behavior have not yet been tested. Keep replicaCount at 1 by default. The chart does not claim production horizontal scaling.
+Default memory mode is process-local: restart loses data and replicas are inconsistent. PostgreSQL mode is shared and was verified with up to four live replicas (HPA 1→3→4→1 under load). Keep replicaCount at 1 by default; when autoscaling is enabled the Deployment omits spec.replicas. The chart does not claim production horizontal scaling.
 
 ## Local PostgreSQL mode verification — 2026-12-22
 
@@ -136,12 +136,12 @@ Override values with --set, a custom YAML file, or your GitOps tooling. Importan
 |---|---|---|
 | replicaCount | 1 | Keep at 1 while storage is in memory |
 | image.repository | atlas-api | Local image name; replace with ECR URI for AWS publication |
-| image.tag | empty | Defaults to Chart appVersion 0.3.0; local images use v0.3.0-local or v0.3.0-local-arm64 |
+| image.tag | empty | Defaults to Chart appVersion 0.8.1; local images use v0.8.1-local or v0.8.1-local-arm64 |
 | image.pullPolicy | IfNotPresent | Use Never with kind-loaded local images; use IfNotPresent for registry images |
 | containerPort | 8080 | Container listener and probe port |
 | service.type | ClusterIP | Internal Service; no cloud LoadBalancer is created |
 | service.port | 80 | Service port targeting named port http |
-| resources | requests 50m/64Mi; limits 250m/128Mi | CPU and memory sizing |
+| resources | requests 50m/128Mi; limits 250m/256Mi | CPU and memory sizing |
 | probes.startup/liveness/readiness | see values.yaml | Startup, liveness, and readiness probe tuning |
 | podSecurityContext / securityContext | non-root, RuntimeDefault, read-only root, drop ALL | Runtime hardening |
 | tmpVolume.enabled | true | Mount small writable /tmp while root stays read-only |

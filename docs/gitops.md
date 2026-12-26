@@ -9,7 +9,7 @@ Git remains the source of truth for the Atlas application desired state. A devel
 - AppProject atlas-platform restricts sources to the public repository URL and destination to the in-cluster API server and namespace atlas.
 - It allows only namespaced application resources needed by this chart and denies cluster-scoped resource creation.
 - Application atlas watches charts/atlas-incident-api at an explicit Git revision, renders with Helm releaseName atlas into namespace atlas, and uses automated prune + selfHeal with bounded retry backoff.
-- Desired state includes image v0.5.0-arm64 from private ECR, Pod Identity secret ARN/host (non-password identifiers), TLS PostgreSQL mode, hardened NetworkPolicies, and 128Mi request / 256Mi memory limit.
+- Desired state includes image v0.8.0-arm64 from private ECR, Pod Identity secret ARN/host (non-password identifiers), TLS PostgreSQL mode, hardened NetworkPolicies, and 50m CPU / 128Mi memory requests with 250m CPU / 256Mi limits.
 - No database password, AWS access key, kubeconfig or token is placed in Git. The chart still consumes DATABASE_SECRET_ARN through EKS Pod Identity; only its ARN and RDS hostname are Git configuration. The RDS host and secret ARN are created dynamically by Terraform in a timed session, so application.template.yaml must be rendered with fresh Terraform outputs before applying. It is a template, not a ready-to-sync live manifest. This is a known bootstrap coupling; environment-specific generated values are committed for the session and never claim secrets are stored in Git.
 
 ## Local manifests
@@ -26,7 +26,7 @@ Cost and capacity:
 - Earlier security environment estimate was about US$0.24/hour including two t4g.small workers, EKS, NAT/EBS, RDS db.t4g.micro+gp3.
 - The security session added added a Secrets Manager interface endpoint in two AZs, estimated roughly US$0.02/hour plus data.
 - Adding Argo CD plus Kyverno to two 2GiB t4g.small workers may be tight. Proposed third eligible t4g.small on-demand worker adds US$0.0212/hour and gives roughly 6GiB cluster capacity. Draft total approximately US$0.28/hour, about US$0.84 for3h before small data/tax/snapshot usage. This is an estimate, not a measured bill or capacity guarantee. Worker count override must be reviewed in plan.
-- ECR keeps three small ARM64 images. No public LoadBalancer/DNS/TLS certificate needed; Argo UI remains internal via temporary port-forward.
+- ECR keeps seven small ARM64 images. No public LoadBalancer/DNS/TLS certificate needed; Argo UI remains internal via temporary port-forward.
 
 Session acceptance:
 1. Fresh aws login, Billing screenshot, review Terraform plan adding third worker only; apply approved plan. Build image already v0.5.0 exists.

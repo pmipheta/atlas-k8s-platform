@@ -32,7 +32,7 @@ GitHub repository
        |
        +----> AWS Secrets Manager  (RDS credential via EKS Pod Identity)
        |
-       +----> kube-prometheus-stack  (monitoring configuration in review)
+       +----> kube-prometheus-stack  (optional; verified live 2026-12-24)
 ```
 
 The VPC foundation and private ECR repository are retained permanently because they are not hourly compute resources. EKS, RDS, NAT gateways, interface endpoints and other paid resources are created only for approved timed sessions and destroyed after verification.
@@ -87,7 +87,7 @@ Bounded PostgreSQL pooling,Multi-AZ RDS,zone spread,PodDisruptionBudget and opti
 
 ### Observability
 
-The application exposes Prometheus-format metrics at `/metrics`. On branch `feature/observability`, a tuned kube-prometheus-stack deployment was verified live: Prometheus scraped Atlas metrics, Grafana provisioned the seven-panel Atlas API Overview dashboard, and all four alert rules evaluated. The verification environment was destroyed afterward. See [observability design](docs/observability.md) and [live verification](docs/observability-verification.md).
+The application exposes Prometheus-format metrics at `/metrics`. A tuned kube-prometheus-stack deployment was verified live: Prometheus scraped Atlas metrics, Grafana provisioned the seven-panel Atlas API Overview dashboard, and all four alert rules evaluated. The verification environment was destroyed afterward. See [observability design](docs/observability.md) and [live verification](docs/observability-verification.md).
 
 ## Technology
 
@@ -101,11 +101,11 @@ The application exposes Prometheus-format metrics at `/metrics`. On branch `feat
 | Security | EKS Pod Identity, least-privilege IAM, Kyverno CEL admission policies |
 | Delivery | GitHub, Argo CD, Helm |
 | Infrastructure | Terraform 1.17.3, AWS provider 6.x |
-| Observability | Application Prometheus metrics; verified kube-prometheus-stack configuration on branch |
+| Observability | Application Prometheus metrics; verified kube-prometheus-stack configuration |
 
 ## Current environment state
 
-Verified after the latest cleanup on **2026-12-23**:
+Verified after the latest cleanup on **2026-12-25**:
 
 | Item | State |
 |---|---|
@@ -115,10 +115,10 @@ Verified after the latest cleanup on **2026-12-23**:
 | Secrets Manager interface endpoint | None |
 | Project IAM roles and extra security groups | None |
 | Terraform managed resources | **19** free baseline resources |
-| Retained artifacts | VPC foundation, ECR repository and lifecycle policy, three small ECR images |
-| Images | `v0.3.0-arm64`, `v0.4.0-arm64`, `v0.5.0-arm64` |
+| Retained artifacts | VPC foundation, ECR repository and lifecycle policy, seven small ECR images |
+| Images | `v0.3.0-arm64`, `v0.4.0-arm64`, `v0.5.0-arm64`, `v0.6.1-arm64`, `v0.7.0-arm64`, `v0.7.1-arm64`, `v0.8.0-arm64` |
 
-Learner-reported Billing after security-hardening verification and cleanup: **US$137.54 credits remaining**, down **US$2.04** from the previous US$139.58 display. That is a reported balance, not a repository screenshot or itemized attribution. Final Billing after the later approved autoscaling run has not yet been supplied; do not assume a balance. The earlier verified Billing display was Free Plan,US$0.00 due,177 days remaining; monthly project summary was shown as “—”. The autoscaling planning estimate was aboutUS$0.24 for48.1 minutes at aboutUS$0.30/hour before small data/tax/rounding.
+Learner-reported Billing after security-hardening verification and cleanup: **US$137.54 credits remaining**, down **US$2.04** from the previous US$139.58 display. That is a reported balance, not a repository screenshot or itemized attribution. Final Billing after the later approved autoscaling and resilience runs has not yet been supplied; do not assume a balance. The earlier verified Billing display was Free Plan,US$0.00 due,177 days remaining; monthly project summary was shown as “—”. The autoscaling planning estimate was aboutUS$0.24 for48.1 minutes at aboutUS$0.30/hour before small data/tax/rounding.
 
 ## Repository layout
 
@@ -165,11 +165,11 @@ Changes are developed on feature branches and proposed through pull requests. Th
 ## Known limitations
 
 - New app source includes optional HTTP Basic authentication and a static `/ui` console, verified live behind temporary HTTPS ALB. Credentials are single shared Basic auth,not enterprise SSO/OIDC; the temporary ingress certificate was self-signed and deleted after verification.
-- Argo CD, Kyverno, observability and autoscaling controllers are installed only during timed verification sessions; the platform does not run continuously.
+- Argo CD, Kyverno, observability and autoscaling controllers are installed only during timed verification sessions; the AWS profile does not run continuously. The separate VPS demo runs persistently.
 - Latency histograms and end-to-end tracing are not implemented; current application metrics cover request counts by route/status and incident counts.
-- RDS is Single-AZ with one-day backups by default. Multi-AZ failover was tested live once; app liveness restarted containers during the outage, so zero-restart resilience is not achieved. See [live verification](docs/resilience-verification.md).
-- Authenticated UI/HTTPS ALB testing passed and was destroyed; no public endpoint remains. Production SSO/custom domain/publicly trusted certificate are not configured.
-- Database access uses a bounded pool per Pod. Sustained mixed-workload sizing and clean reconnect without blocking the HTTP event loop still need live verification/fix.
+- RDS is Single-AZ with one-day backups by default. Multi-AZ failover was verified live on app 0.8.0: both original Pods stayed at restartCount 0, `/healthz` returned 200 throughout, and all 1,778 incidents persisted, with 40 transient request failures. See [verified live record](docs/resilience-verified.md).
+- The authenticated HTTPS ALB test passed and its AWS endpoint was destroyed. The separate persistent VPS demo remains public at the URL above; production SSO and a custom domain for the AWS profile are not configured.
+- Database access uses a bounded pool per Pod. Event-loop offload prevented liveness restarts during the v0.8.0 failover; sustained mixed-workload pool sizing remains unbenchmarked.
 - The values file for a timed deployment contains non-secret identifiers for that session's RDS instance and must be regenerated for a later session.
 
 ## Documentation
@@ -183,7 +183,7 @@ Changes are developed on feature branches and proposed through pull requests. Th
 - [Observability design](docs/observability.md)
 - [Observability live verification](docs/observability-verification.md)
 - [Authentic Prometheus and Grafana screenshots](docs/observability-screenshots.md)
-- [Security hardening and CI (verified live on branch; PR under review)](docs/hardening-ci.md)
+- [Security hardening and CI (verified live)](docs/hardening-ci.md)
 - [Hardening live verification and cleanup](docs/hardening-verification.md)
 - [Autoscaling and load testing — verified live and cleaned up](docs/autoscaling.md)
 - [Resilience implementation and verification plan](docs/resilience.md)

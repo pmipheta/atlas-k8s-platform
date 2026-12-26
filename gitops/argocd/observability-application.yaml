@@ -9,9 +9,8 @@ spec:
   project: atlas-observability
   source:
     repoURL: https://github.com/pmipheta/atlas-k8s-platform.git
-    # The observability branch is used for review and timed verification before
-    # this pull request is merged. Switch to main after merge.
-    targetRevision: feature/observability
+    # Track main now that the verified pull request is merged.
+    targetRevision: main
     path: observability/manifests
     kustomize: {}
   destination:

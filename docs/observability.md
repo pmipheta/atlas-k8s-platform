@@ -57,7 +57,7 @@ The API already emits these metrics from every process:
 `observability/manifests/` is rendered with Kustomize:
 
 - `dashboards/atlas-overview.json`: Grafana dashboard with API request rate, 5xx error ratio, Open incidents, incident update counter, request rate by route/status, incident activity and 5xx rate by route.
-- Kustomize generates ConfigMap `atlas-grafana-dashboard` with label `grafana_dashboard: 1`; Grafana sidecar provisioning is expected to load it. JSON structure is validated locally; live rendering by Grafana is pending.
+- Kustomize generates ConfigMap `atlas-grafana-dashboard` with label `grafana_dashboard: 1`; the live verification confirmed Grafana provisioned the dashboard.
 - `prometheus-rules.yaml`: four alerts:
   - `AtlasMetricsAbsent`: no atlas_build_info for five minutes
   - `AtlasTargetDown`: Atlas scrape target up==0 for one minute
@@ -73,17 +73,17 @@ Offline verification already completed:
 - `kubectl kustomize observability/manifests` succeeded and generated the labeled dashboard ConfigMap plus PrometheusRule.
 - Official Prometheus `promtool v3.17.0` reported **SUCCESS: 4 rules found**.
 
-These are offline checks. Nothing above proves live metrics flow, Grafana panel display, alert evaluation against real traffic or NetworkPolicy allowance for Prometheus.
+These are the pre-run offline checks. Live metrics flow, Grafana dashboard display, evaluation of all four alert rules and the Prometheus NetworkPolicy allowance were verified in the live run (links above).
 
 ## GitOps workflow
 
-[observability-project.yaml](../gitops/argocd/observability-project.yaml) restricts Argo CD to this repository and namespace `monitoring`, permitting only namespaced ConfigMap and PrometheusRule resources. [observability-application.yaml](../gitops/argocd/observability-application.yaml) targets `observability/manifests` on branch `feature/observability` while this work is under review; it has automated prune/selfHeal and no cluster-scope permissions.
+[observability-project.yaml](../gitops/argocd/observability-project.yaml) restricts Argo CD to this repository and namespace `monitoring`, permitting only namespaced ConfigMap and PrometheusRule resources. [observability-application.yaml](../gitops/argocd/observability-application.yaml) targets `observability/manifests` on `main`; it has automated prune/selfHeal and no cluster-scope permissions.
 
 The Prometheus Operator CRDs and controller are bootstrapped separately with Helm; the GitOps Application manages only reviewed dashboards and rules. The Atlas ServiceMonitor is delivered by the existing Atlas Helm/GitOps Application. Namespace monitoring is created out of band so Argo does not need cluster-scope Namespace rights.
 
-## Proposed approved verification session
+## Pre-run verification plan (completed 2026-12-24)
 
-No paid resources are created by this branch. A future live check should receive a fresh estimate and explicit approval.
+The plan below was completed in the approved timed session; the live results and cleanup are in [live verification and cleanup](observability-verification.md). No paid resources remain.
 
 Proposed capacity: **four eligible t4g.small workers** instead of three. Prometheus, Grafana, Operator, Argo CD, Kyverno and Atlas together may be tight on three 2GiB workers; a fourth gives about 8GiB total. This is a planning assumption, not a measured capacity proof.
 

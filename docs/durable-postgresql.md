@@ -150,10 +150,10 @@ The first harness attempt used `DROP DATABASE … WITH (FORCE)` on the same serv
 - Protect backups as sensitive data: they contain incident text and possibly other secrets. Use IAM/encryption and never commit dumps or credentials.
 - Measure actual restore time and data-loss window during a real RDS exercise; keep estimates distinct from observed results.
 
-## Next steps (not claimed complete)
+## Next steps at time of writing (subsequently completed; see AWS durability verification)
 
 1. RDS research complete: PostgreSQL 17.7 orderable; official Sydney db.t4g.micro Single-AZ US$0.025/hour and gp3 US$0.138/GB-month. Free Plan eligibility for RDS still must be tested only in an approved session.
-2. RDS Terraform now validated and merely planned: 19 additions (14 returning EKS resources +5 RDS resources), zero changes/destructions. Added resources are private subnet group, dedicated RDS security group with no egress and TCP5432 ingress only from EKS cluster SG, postgres17 TLS-required parameter group, and db.t4g.micro RDS with 20GiB gp3, one-day backups (Free Plan limit), RDS-managed master password, no final snapshot for timed disposal. No RDS resource has been created yet.
+2. RDS Terraform was then validated and merely planned: 19 additions (14 returning EKS resources +5 RDS resources), zero changes/destructions. Added resources are private subnet group, dedicated RDS security group with no egress and TCP5432 ingress only from EKS cluster SG, postgres17 TLS-required parameter group, and db.t4g.micro RDS with 20GiB gp3, one-day backups (Free Plan limit), RDS-managed master password, no final snapshot for timed disposal. No RDS resource had been created yet at the time of this note.
 3. Build/push app 0.4.0 images, deploy via Helm with Secret-provided URL, verify readiness and data across Pod replacement.
 4. Verify RDS backup/snapshot restore into a separate instance on a timed session.
 5. Destroy paid resources, verify live cleanup and record Billing + evidence in Git.

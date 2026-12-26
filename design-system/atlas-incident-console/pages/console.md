@@ -15,8 +15,8 @@ Inherits MASTER's data-dense app-shell pattern and density. Palette comes from t
 
 ## Concrete tokens
 
-- Canvas `#0F172A`; rail `#0B1220`; card `#111827`; raised `#172033`; border `#334155`; foreground `#F8FAFC`; secondary text `#CBD5E1`; quiet text `#94A3B8`.
-- Operational green `#22C55E` on dark; primary button uses dark ink `#052E16` for contrast. Accent/red `#DC2626` with white text. Warning amber `#FBBF24`. Never encode severity or status by color alone: always include text and shape/border.
+- Canvas `#F8FAFC`; rail `#FFFFFF`; card `#FFFFFF`; raised `#F1F5F9`; border `#94A3B8`; foreground `#0F172A`; secondary text `#475569`; quiet text `#64748B`.
+- Operational green `#047857`; primary button uses white ink `#FFFFFF` for contrast. Accent/red `#DC2626` with white text. Warning amber `#D97706`; blue `#2563EB`; violet `#6D28D9`. Never encode severity or status by color alone: always include text and shape/border.
 - Typography: body 14px/1.5; controls 14px; helper/eyebrow 12px; page heading 24–28px; metrics 28–32px; IDs in Fira Code 12–13px.
 
 ## Interaction contract

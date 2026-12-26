@@ -4,7 +4,7 @@ This directory is the root Terraform configuration for the Atlas AWS platform. I
 
 ## Implemented scope
 
-The configuration defines the **free network foundation**, a **private Amazon ECR registry**, a **cost-controlled EKS environment**, and an **unapplied private RDS PostgreSQL stage**. The EKS code was applied and verified in a timed session, then destroyed by reviewed targets; the current applied baseline is the free network plus ECR.
+The configuration defines the **free network foundation**, a **private Amazon ECR registry**, a **cost-controlled EKS environment**, and an **RDS PostgreSQL stage**. The EKS and RDS code was applied and verified in timed sessions, then destroyed by reviewed targets; the current applied baseline is the free network plus ECR.
 
 ### RDS durability — applied, verified, then destroyed
 
@@ -22,7 +22,7 @@ rds.tf defines:
 
 Official Sydney rates fetched on 2026-12-22: db.t4g.micro Single-AZ PostgreSQL **US$0.025/hour**; gp3 **US$0.138/GB-month**. RDS adds about **US$0.0288/hour** with 20 GiB storage to the earlier ~US$0.21/hour full EKS estimate, roughly **US$0.24/hour combined**. A temporary restored DB for the restore exercise adds approximately US$0.029/hour while it exists; snapshot storage and usage data charges need checking in Billing. This is an estimate, not a quote or measured bill.
 
-terraform validate passes. Read-only plan on 2026-12-22: **19 to add, 0 to change, 0 to destroy** — the previously reviewed 14 EKS resources plus five RDS resources. AWS state still has only the 19 free/ECR baseline resources. The Free Tier API returned no usable eligibility list; db.t4g.micro is the lowest-cost candidate, but account permission is not proven until creation. Do not apply without explicit timed-session approval.
+Pre-run note (superseded by the applied and verified session above): terraform validate passed. Read-only plan on 2026-12-22: **19 to add, 0 to change, 0 to destroy** — the previously reviewed 14 EKS resources plus five RDS resources. AWS state still had only the 19 free/ECR baseline resources at that time. The Free Tier API returned no usable eligibility list; db.t4g.micro is the lowest-cost candidate, but account permission is not proven until creation. Do not apply without explicit timed-session approval.
 
 - One VPC, `10.42.0.0/16`, with DNS support and DNS hostnames enabled
 - Three public subnets, one in each Sydney availability zone
@@ -48,7 +48,7 @@ EKS resources:
 - One Elastic IP and one NAT gateway in public subnet `ap-southeast-2a`; one private default route sends outbound traffic from all three private subnets through that NAT.
 - Outputs include the EKS cluster name/endpoint/version/security group, node group and node-role ARN, and NAT gateway ID/public IP.
 
-EKS control plane, workers, NAT gateway, and public IPv4 are paid while running. At the verified snapshot the planning estimate was about US$0.21/hour before small data-processing charges and tax, using the official Sydney t4g.small rate of US$0.0212/instance-hour plus EKS, NAT, public IPv4, and EBS. One NAT is cheaper but is a single-zone dependency, not production high availability. There is no load balancer or database in this configuration.
+EKS control plane, workers, NAT gateway, and public IPv4 are paid while running. At the verified snapshot the planning estimate was about US$0.21/hour before small data-processing charges and tax, using the official Sydney t4g.small rate of US$0.0212/instance-hour plus EKS, NAT, public IPv4, and EBS. One NAT is cheaper but is a single-zone dependency, not production high availability. There is no load balancer in this configuration; the RDS instance is defined in rds.tf and was destroyed after verification.
 
 **Verified network state — 2026-12-17:** Terraform applied 17 network resource instances, and a follow-up plan reported no changes. Read-only AWS checks confirmed the six subnets, attached gateway, and routes. Account-region inventories showed zero NAT gateways, Elastic IPs, network interfaces, EC2 instances, EKS clusters, RDS instances, and load balancers. AWS Billing showed US$0.00 due and US$100.00 credits remaining before ECR.
 

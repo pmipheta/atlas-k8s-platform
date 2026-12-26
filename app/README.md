@@ -6,9 +6,9 @@ Atlas Incident API is a small incident-management service written in Python with
 
 **Current source version: 0.8.1.** Includes bounded PostgreSQL pooling, event-loop offload for outage liveness, optional HTTP Basic authentication, and a light-only operator console redesigned with a documented design system. The 0.8.1 console supports a **public read-only demo view** plus **Admin sign in** for mutations; the VPS profile enforces Basic Auth at Traefik on writes only and keeps the admin token in tab-scoped session storage. **Live failover verified on 0.8.0 (2026-12-25):** original Pods restartCount0, health200 throughout, authenticated load succeeded with transient errors and all1778 incidents persisted. See [verified live record](../docs/resilience-verified.md), [VPS deployment record](../docs/vps-deployment-verification.md), [architecture](../docs/architecture.md), [UI design](../docs/ui-design.md).
 
-The service is covered by Python unit,HTTP and PostgreSQL integration tests using unittest and FastAPI TestClient. Local Windows run: **63 tests discovered,47 passed and16 PostgreSQL tests skipped** because the sandbox blocked PostgreSQL startup. GitHub Actions runs the full suite against real postgres:17.7,including pooling,restricted-role and RDS-like non-superuser regression checks.
+The service is covered by Python unit,HTTP and PostgreSQL integration tests using unittest and FastAPI TestClient. Latest recorded run: **64 tests discovered,48 passed and16 PostgreSQL tests skipped** (see the VPS verification). GitHub Actions runs the full suite against real postgres:17.7,including pooling,restricted-role and RDS-like non-superuser regression checks.
 
-**Storage modes:** default ${ATLAS_STORE_BACKEND=memory} keeps data in process memory; restarting loses records and replicas do not share it. Set ${ATLAS_STORE_BACKEND=postgres} with an explicit ${DATABASE_URL} to use shared durable PostgreSQL. PostgreSQL mode requires a reachable database before startup completes. Keep one replica until multi-replica operation has been load-tested.
+**Storage modes:** default ${ATLAS_STORE_BACKEND=memory} keeps data in process memory; restarting loses records and replicas do not share it. Set ${ATLAS_STORE_BACKEND=postgres} with an explicit ${DATABASE_URL} to use shared durable PostgreSQL. PostgreSQL mode requires a reachable database before startup completes. Multi-replica PostgreSQL was verified with up to four live replicas; memory mode must remain single-replica.
 
 ## Domain model
 
@@ -39,6 +39,10 @@ Skipping stages is allowed, for example investigating straight to resolved for a
 | GET | /healthz | Liveness probe: process is running |
 | GET | /readyz | Readiness probe: ready for traffic; 503 while draining or if storage is unavailable |
 | GET | /metrics | Prometheus text metrics |
+| GET | /ui | Static operator console |
+| GET | /ui/app.js | Console JavaScript |
+| GET | /ui/style.css | Console styles |
+| GET | /api/v1/admin/session | Tab-session capability probe; returns `{"authenticated":true}` when the request reaches the app (the VPS profile only forwards it through the authenticated admin router) |
 | POST | /api/v1/services | Register a service |
 | GET | /api/v1/services | List registered services sorted by ID |
 | GET | /api/v1/services/{id} | Retrieve one registered service |
@@ -47,7 +51,7 @@ Skipping stages is allowed, for example investigating straight to resolved for a
 | GET | /api/v1/incidents/{id} | Retrieve one incident and its timeline |
 | POST | /api/v1/incidents/{id}/updates | Append a status update |
 
-FastAPI also exposes interactive documentation at /docs and the schema at /openapi.json. The custom operational endpoints above return the documented JSON shapes.
+FastAPI also exposes interactive documentation at /docs and the schema at /openapi.json. When `ATLAS_AUTH_REQUIRED=true`, all routes except `/healthz` and `/readyz` require HTTP Basic authentication. The custom operational endpoints above return the documented JSON shapes.
 
 All write endpoints require **Content-Type: application/json**, reject unknown fields and multiple JSON values, and limit the request body to 8 KiB. Request and response field names use snake_case consistently.
 
@@ -151,7 +155,7 @@ On SIGINT or SIGTERM, Uvicorn's graceful shutdown waits up to SHUTDOWN_TIMEOUT. 
 |---|---|---|
 | PORT | 8080 | TCP port to listen on |
 | SHUTDOWN_TIMEOUT | 10s | Positive duration no greater than 60s, using seconds such as 5s or 10s |
-| ATLAS_VERSION | package version 0.4.0 | Version reported by service info and atlas_build_info. The Dockerfile maps build argument VERSION to this variable |
+| ATLAS_VERSION | package version 0.8.1 | Version reported by service info and atlas_build_info. The Dockerfile maps build argument VERSION to this variable |
 | ATLAS_STORE_BACKEND | memory | Storage backend: memory or postgres |
 | DATABASE_URL | empty | Required when backend is postgres; libpq DSN. Supply through a secret, never commit it; hidden from config repr and application logs |
 | DB_CONNECT_TIMEOUT | 5 | Integer seconds from 1 to 30 for database connection attempts |

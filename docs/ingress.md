@@ -1,6 +1,6 @@
 # Authenticated HTTPS ingress and operator console
 
-Status: **authenticated HTTPS ingress and operator UI/API verified live on2026-12-25, then destroyed and independently verified clean.** See [live resilience/ingress verification](resilience-verification.md). No public endpoint or paid resource is running now.
+Status: **authenticated HTTPS ingress and operator UI/API verified live on2026-12-25, then destroyed and independently verified clean.** See [live resilience/ingress verification](resilience-verification.md). No AWS public endpoint or paid resource is running now; the separate persistent VPS demo is described in [architecture](architecture.md).
 
 ## Components
 

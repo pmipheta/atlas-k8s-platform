@@ -12,11 +12,12 @@ Redesigned the authenticated /ui console using a documented design system. **Fin
 
 ## Implemented interface
 
-- Dark operations App Shell: sticky sidebar brand/status/actions/anchors, sticky topbar, version from API root.
+- Light operations App Shell: sticky sidebar brand/status/actions/anchors, sticky topbar, version from API root.
 - KPI strip: Open incidents, Resolved, Registered services.
 - Incident queue: live search across title/ID/service, status and severity filters, result count, accessible table with selected row state.
 - Detail panel: severity/status badges, durable timeline, inline update form for non-resolved incidents.
 - Native dialogs: Register service / Open incident with client validation, focusable error summary linking to invalid fields, inline messages, values preserved on failure.
+- Public read-only view: anonymous loads show Read-only demo and hide write controls until Admin sign in; the admin token is kept in tab-scoped sessionStorage.
 - Service registry chips and empty/loading/error states.
 - Strict CSP remains no inline scripts/styles; same-origin JS/CSS only, DOM built with textContent, no untrusted HTML injection.
 - Responsive breakpoints 1120/760/420px; table simplifies on mobile, stack detail below queue; skip link, visible labels, aria-live notices, text + shape badges never color alone.

@@ -138,7 +138,7 @@ flowchart TB
 | Network policy | default-deny NetworkPolicy + explicit DNS, Pod Identity, RDS, endpoint, same-namespace and optional monitoring/ALB paths | limit lateral movement |
 | Admission | Kyverno CEL rules | restrict privileged/host access, image/resource/security expectations |
 | HTTP edge | optional AWS Load Balancer Controller, ALB ingress, ACM certificate, source CIDRs, app Basic Auth | public only intentionally; redirect HTTPS and protect the console |
-| Delivery | Terraform 1.17.3, Helm chart 0.8.0, Argo CD optional | reproducible infrastructure/releases; drift detection and rollback |
+| Delivery | Terraform 1.17.3, Helm chart 0.8.1, Argo CD optional | reproducible infrastructure/releases; drift detection and rollback |
 | Observability | kube-prometheus-stack, Prometheus rules, Grafana Atlas dashboard | metrics, alerting, operational visibility |
 
 ### AWS request and identity flows
