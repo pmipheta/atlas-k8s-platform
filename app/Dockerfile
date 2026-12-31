@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM python:3.13-slim AS build
+FROM python:3.15-slim AS build
 
 ARG VERSION=dev
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -12,7 +12,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 COPY atlas_incident ./atlas_incident
 
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 ARG VERSION=dev
 ENV PYTHONDONTWRITEBYTECODE=1 \
